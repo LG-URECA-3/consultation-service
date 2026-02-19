@@ -1,0 +1,6 @@
+rootProject.name = 'consultation-service'
+
+include 'core-module'
+include 'api-module'
+include 'worker-module'
+include 'admin-module'

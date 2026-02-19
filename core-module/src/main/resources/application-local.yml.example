@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: consultation-service
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/consultation_db
+    username: your_username
+    password: your_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none # Flyway로 데이터베이스 스키마 관리
+    show-sql: true
+    properties:
+      hibernate:
+        format-sql: true
+
+  flyway:
+    enabled: true # Flyway 활성화
+    locations: classpath:db/migration
+
+server:
+  port: 8080
