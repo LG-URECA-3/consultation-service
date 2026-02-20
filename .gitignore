@@ -37,7 +37,7 @@ out/
 .vscode/
 
 # 설정 파일 (로컬, 프로덕션 환경)
-application-local.yml
-application-prod.yml
 
 .env
+.env.local
+.env.docker
