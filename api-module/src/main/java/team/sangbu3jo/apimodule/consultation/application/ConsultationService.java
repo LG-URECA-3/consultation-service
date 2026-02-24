@@ -8,7 +8,7 @@ import team.sangbu3jo.apimodule.support.error.ApiException;
 import team.sangbu3jo.apimodule.support.error.ErrorCode;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
-import team.sangbu3jo.coremodule.consultation.infra.ConsultationRepository;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 
 import java.time.Instant;
 import java.util.Map;

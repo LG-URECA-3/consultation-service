@@ -43,3 +43,11 @@ spring:
 server:
   port: ${SERVER_PORT_API}
 
+app:
+  auth:
+    google-client-id: ${GOOGLE_CLIENT_ID}
+    jwt:
+      secret: ${JWT_SECRET}
+      access-token-exp-seconds: 3600
+      refresh-token-exp-seconds: 1209600
+
