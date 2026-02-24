@@ -21,6 +21,11 @@ spring:
       hibernate:
         format-sql: true
 
+  spring:
+   flyway:
+     enabled: true
+     locations: classpath:db/migration
+     
   data:
     redis:
       host: ${REDIS_HOST}
