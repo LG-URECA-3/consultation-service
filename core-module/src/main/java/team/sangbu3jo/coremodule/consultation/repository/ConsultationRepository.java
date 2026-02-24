@@ -1,4 +1,4 @@
-package team.sangbu3jo.coremodule.consultation.infra;
+package team.sangbu3jo.coremodule.consultation.repository;
 
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
