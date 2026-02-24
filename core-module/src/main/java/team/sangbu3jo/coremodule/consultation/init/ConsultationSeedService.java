@@ -300,6 +300,10 @@ public class ConsultationSeedService {
                 .updatedAt(now)
                 .build());
 
+            if (customer != null) {
+                customer.recordConsult(consultationEnd);
+            }
+
             if (messages != null) {
                 int seq = 1;
                 for (Map<String, Object> m : messages) {

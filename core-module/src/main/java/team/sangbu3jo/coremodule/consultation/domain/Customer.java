@@ -1,9 +1,21 @@
 package team.sangbu3jo.coremodule.consultation.domain;
 
-import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.Instant;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "customers")
@@ -64,4 +76,20 @@ public class Customer {
 
     @Column(name = "deleted_at")
     private Instant deletedAt;
+
+    /**
+     * 상담 한 건을 반영해 누적 상담 횟수와 마지막 상담 시각을 갱신한다.
+     */
+    public void recordConsult(Instant consultedAt) {
+        if (totalConsultCount == null) {
+            totalConsultCount = 0;
+        }
+        totalConsultCount++;
+
+        if (consultedAt != null) {
+            if (lastConsultedAt == null || consultedAt.isAfter(lastConsultedAt)) {
+                lastConsultedAt = consultedAt;
+            }
+        }
+    }
 }
