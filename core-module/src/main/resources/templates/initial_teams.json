@@ -1,0 +1,5 @@
+[
+  { "team_name": "고객상담1팀", "is_active": true },
+  { "team_name": "고객상담2팀", "is_active": true },
+  { "team_name": "고객상담3팀", "is_active": true }
+]

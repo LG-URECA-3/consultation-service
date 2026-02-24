@@ -1,0 +1,10 @@
+[
+  {"name":"이영희","gender":"FEMALE","age":65,"grade":"일반","job":"주부","phone":"010-1234-5001","address":"부산 해운대구 해운동 123"},
+  {"name":"박철수","gender":"MALE","age":68,"grade":"일반","job":"무직(은퇴)","phone":"010-1234-5002","address":"전북 전주시 완산구 중앙로 45"},
+  {"name":"최동현","gender":"MALE","age":42,"grade":"일반","job":"개인사업자","phone":"010-1234-5003","address":"경기도 성남시 분당구 판교로 100"},
+  {"name":"정수아","gender":"FEMALE","age":35,"grade":"일반","job":"프리랜서","phone":"010-1234-5004","address":"서울 마포구 연남동 200"},
+  {"name":"조민석","gender":"MALE","age":51,"grade":"일반","job":"영업직","phone":"010-1234-5005","address":"대전 서구 둔산로 50"},
+  {"name":"한소윤","gender":"FEMALE","age":28,"grade":"일반","job":"취준생","phone":"010-1234-5006","address":"인천 연수구 송도동 77"},
+  {"name":"임미선","gender":"FEMALE","age":53,"grade":"일반","job":"주부","phone":"010-1234-5007","address":"서울 용산구 이태원로 30"},
+  {"name":"강하늘","gender":"MALE","age":23,"grade":"일반","job":"대학생","phone":"010-1234-5008","address":"광주 북구 문흥동 88"}
+]
