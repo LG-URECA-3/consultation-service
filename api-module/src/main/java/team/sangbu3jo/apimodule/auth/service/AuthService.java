@@ -2,23 +2,34 @@ package team.sangbu3jo.apimodule.auth.service;
 
 import org.springframework.stereotype.Service;
 import team.sangbu3jo.apimodule.auth.dto.AuthTokenResponse;
+import team.sangbu3jo.apimodule.auth.google.GoogleTokenVerifier;
+import team.sangbu3jo.apimodule.support.error.ApiException;
+import team.sangbu3jo.apimodule.support.error.ErrorCode;
 
 @Service
 public class AuthService {
 
-    public AuthTokenResponse loginWithGoogle(String idToken) {
-        // TODO: Google ID Token 검증
-        // TODO: 사내 사용자 조회
-        // TODO: JWT 발급
+    private final GoogleTokenVerifier googleTokenVerifier;
 
-        // 임시 응답 (컨트롤러 연결 테스트용)
+    public AuthService(GoogleTokenVerifier googleTokenVerifier) {
+        this.googleTokenVerifier = googleTokenVerifier;
+    }
+
+    public AuthTokenResponse loginWithGoogle(String idToken) {
+        var googleUser = googleTokenVerifier.verify(idToken);
+
+        // TODO: users 테이블(email 기준) 조회
+        // 없으면:
+        // throw new ApiException(ErrorCode.AUTH_USER_NOT_REGISTERED);
+
+        // TODO: JWT 발급 전까지 임시 응답
         return new AuthTokenResponse(
                 "temp-access-token",
                 "temp-refresh-token",
                 new AuthTokenResponse.UserSummary(
                         1L,
-                        "테스트사용자",
-                        "test@example.com",
+                        googleUser.name() != null ? googleUser.name() : "사용자",
+                        googleUser.email(),
                         "AGENT"
                 )
         );
