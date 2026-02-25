@@ -18,14 +18,15 @@ public class ConsultationMessage {
     @Column(name = "message_id")
     private Long messageId;
 
-    @Column(name = "consultation_id")
+    @Column(name = "consultation_id", nullable = false)
     private Long consultationId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "sender_type")
+    @Column(name = "sender_type", nullable = false)
     private SenderType senderType;
 
-    @Column(name = "content", nullable = false, columnDefinition = "text")
+    @Lob
+    @Column(name = "content", nullable = false)
     private String content;
 
     @Column(name = "message_seq")
