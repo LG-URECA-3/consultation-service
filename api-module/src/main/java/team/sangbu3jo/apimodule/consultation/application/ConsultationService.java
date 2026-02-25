@@ -15,6 +15,7 @@ import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 import team.sangbu3jo.coremodule.consultation.domain.Priority;
 import team.sangbu3jo.coremodule.consultation.domain.SenderType;
+import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
 import team.sangbu3jo.coremodule.consultation.infra.ConsultationMessageRepository;
 import team.sangbu3jo.coremodule.consultation.infra.ConsultationRepository;
 
@@ -42,7 +43,7 @@ public class ConsultationService {
               .customerId(req.getCustomerId())
               .agentId(null)
               .channelCode(req.getChannel())
-              .categoryCode(req.getCategory())
+              .productLineCode(req.getProductLineCode())
               .issueTypeId(req.getIssueTypeId())
               .statusCode(ConsultationStatus.WAITING)
               .finalResultCode(null)
@@ -84,7 +85,7 @@ public class ConsultationService {
       if (req == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
       if (req.getCustomerId() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
       if (req.getChannel() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
-      if (req.getCategory() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
+      if (req.getProductLineCode() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
 
       // TODO(선택): 고객 존재 여부 검증 (customers 엔티티/리포지토리 생기면 추가)
   }
