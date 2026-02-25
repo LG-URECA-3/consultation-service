@@ -1,3 +1,4 @@
+<<<<<<< HEAD:core-module/src/main/java/team/sangbu3jo/coremodule/consultation/infra/ConsultationMessageRepository.java
 package team.sangbu3jo.coremodule.consultation.infra;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,3 +17,12 @@ public interface ConsultationMessageRepository extends JpaRepository<Consultatio
         )
     int findMaxSeq(@Param("consultationId") Long consultationId);
 }
+=======
+package team.sangbu3jo.coremodule.consultation.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
+
+public interface ConsultationMessageRepository extends JpaRepository<ConsultationMessage, Long> {
+}
+>>>>>>> develop:core-module/src/main/java/team/sangbu3jo/coremodule/consultation/repository/ConsultationMessageRepository.java

@@ -1,0 +1,62 @@
+[
+  {
+    "email": "agent1@example.com",
+    "name": "김민지",
+    "role_code": "AGENT",
+    "team_name": "고객상담1팀"
+  },
+  {
+    "email": "agent2@example.com",
+    "name": "이준호",
+    "role_code": "AGENT",
+    "team_name": "고객상담1팀"
+  },
+  {
+    "email": "agent3@example.com",
+    "name": "박서연",
+    "role_code": "AGENT",
+    "team_name": "고객상담1팀"
+  },
+  {
+    "email": "agent4@example.com",
+    "name": "최현우",
+    "role_code": "AGENT",
+    "team_name": "고객상담1팀"
+  },
+  {
+    "email": "agent5@example.com",
+    "name": "정수진",
+    "role_code": "AGENT",
+    "team_name": "고객상담2팀"
+  },
+  {
+    "email": "agent6@example.com",
+    "name": "한지훈",
+    "role_code": "AGENT",
+    "team_name": "고객상담2팀"
+  },
+  {
+    "email": "agent7@example.com",
+    "name": "임유리",
+    "role_code": "AGENT",
+    "team_name": "고객상담2팀"
+  },
+  {
+    "email": "agent8@example.com",
+    "name": "강동훈",
+    "role_code": "AGENT",
+    "team_name": "고객상담2팀"
+  },
+  {
+    "email": "agent9@example.com",
+    "name": "윤서아",
+    "role_code": "AGENT",
+    "team_name": "고객상담3팀"
+  },
+  {
+    "email": "agent10@example.com",
+    "name": "송민재",
+    "role_code": "AGENT",
+    "team_name": "고객상담3팀"
+  }
+]

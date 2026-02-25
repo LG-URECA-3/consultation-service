@@ -18,6 +18,7 @@ public class ConsultationMessage {
     @Column(name = "message_id")
     private Long messageId;
 
+<<<<<<< HEAD
     @Column(name = "consultation_id", nullable = false)
     private Long consultationId;
 
@@ -27,6 +28,16 @@ public class ConsultationMessage {
 
     @Lob
     @Column(name = "content", nullable = false)
+=======
+    @Column(name = "consultation_id")
+    private Long consultationId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sender_type")
+    private SenderType senderType;
+
+    @Column(name = "content", nullable = false, columnDefinition = "text")
+>>>>>>> develop
     private String content;
 
     @Column(name = "message_seq")
@@ -34,4 +45,8 @@ public class ConsultationMessage {
 
     @Column(name = "sent_at")
     private Instant sentAt;
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> develop

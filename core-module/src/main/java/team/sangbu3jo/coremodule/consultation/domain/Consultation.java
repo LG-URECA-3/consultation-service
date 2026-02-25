@@ -29,8 +29,8 @@ public class Consultation {
     private ChannelType channelCode;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "category_code", nullable = false)
-    private ConsultationCategory categoryCode;
+    @Column(name = "product_line_code", nullable = false)
+    private ProductLineCode productLineCode;
 
     @Column(name = "issue_type_id")
     private Long issueTypeId;
