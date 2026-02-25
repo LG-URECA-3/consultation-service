@@ -23,3 +23,12 @@ spring:
 server:
   port: ${SERVER_PORT_CORE}
 
+# 상담 초기 데이터(JSON) 세팅 시 true로 설정
+consultation:
+  seed:
+    enabled: true
+
+app:
+  crypto:
+    aes-secret: ${AES_SECRET}
+    hash-secret: ${HASH_SECRET}
