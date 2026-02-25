@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import team.sangbu3jo.coremodule.consultation.domain.ChannelType;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
+import team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationResult;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 import team.sangbu3jo.coremodule.consultation.domain.Customer;
@@ -37,6 +38,7 @@ import team.sangbu3jo.coremodule.consultation.domain.Team;
 import team.sangbu3jo.coremodule.consultation.domain.User;
 import team.sangbu3jo.coremodule.consultation.domain.UserRole;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 import team.sangbu3jo.coremodule.consultation.repository.CustomerRepository;
 import team.sangbu3jo.coremodule.consultation.repository.IssueTypeRepository;
@@ -63,6 +65,7 @@ public class ConsultationSeedService {
     private final IssueTypeRepository issueTypeRepository;
     private final ConsultationRepository consultationRepository;
     private final ConsultationMessageRepository consultationMessageRepository;
+    private final ConsultationRecordRepository consultationRecordRepository;
     private final ObjectMapper objectMapper;
     private final Optional<SecretKey> aesSecretKey;
     private final Optional<String> hashSecret;
@@ -73,6 +76,7 @@ public class ConsultationSeedService {
                                   IssueTypeRepository issueTypeRepository,
                                   ConsultationRepository consultationRepository,
                                   ConsultationMessageRepository consultationMessageRepository,
+                                  ConsultationRecordRepository consultationRecordRepository,
                                   ObjectMapper objectMapper,
                                   @Autowired(required = false) SecretKey aesSecretKey,
                                   @Value("${app.crypto.hash-secret:}") String hashSecret) {
@@ -82,6 +86,7 @@ public class ConsultationSeedService {
         this.issueTypeRepository = issueTypeRepository;
         this.consultationRepository = consultationRepository;
         this.consultationMessageRepository = consultationMessageRepository;
+        this.consultationRecordRepository = consultationRecordRepository;
         this.objectMapper = objectMapper;
         this.aesSecretKey = Optional.ofNullable(aesSecretKey);
         this.hashSecret = (hashSecret != null && !hashSecret.isBlank()) ? Optional.of(hashSecret) : Optional.empty();
@@ -318,6 +323,18 @@ public class ConsultationSeedService {
                         .sentAt(sentAt)
                         .build());
                 }
+            }
+
+            String summary = (String) c.get("summary");
+            if (summary != null && !summary.isBlank()) {
+                consultationRecordRepository.save(ConsultationRecord.builder()
+                    .consultationId(consultation.getConsultationId())
+                    .summaryText(summary)
+                    .finalizedBy(agentId)
+                    .finalizedAt(consultationEnd)
+                    .createdAt(now)
+                    .updatedAt(now)
+                    .build());
             }
         }
     }
