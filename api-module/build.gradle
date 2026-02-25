@@ -69,3 +69,23 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+tasks.named('bootRun') {
+	dependsOn tasks.named('test')
+}
+
+tasks.register('runWithTest') {
+	group = 'application'
+	description = 'Run tests first, then start Spring Boot app'
+	dependsOn 'test', 'bootRun'
+}
+
+tasks.register('testAuth') {
+	group = 'verification'
+	description = 'Run auth-related tests only'
+	useJUnitPlatform()
+	filter {
+		includeTestsMatching '*AuthServiceTest'
+		includeTestsMatching '*AuthControllerTest'
+	}
+}
