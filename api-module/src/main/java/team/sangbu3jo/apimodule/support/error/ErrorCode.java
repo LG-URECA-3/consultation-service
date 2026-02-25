@@ -1,11 +1,13 @@
 package team.sangbu3jo.apimodule.support.error;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
+@Schema(description = "공통 에러 응답")
 public enum ErrorCode {
 
     CONSULTATION_NOT_FOUND(404, "CONSULTATION_NOT_FOUND", "상담을 찾을 수 없습니다."),
