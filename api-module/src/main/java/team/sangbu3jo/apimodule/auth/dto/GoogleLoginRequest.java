@@ -1,9 +1,12 @@
 package team.sangbu3jo.apimodule.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.Setter;
 
-public record GoogleLoginRequest(
-        @NotBlank(message = "idToken은 필수입니다.")
-        String idToken
-) {
+@Getter
+@Setter
+public class GoogleLoginRequest {
+        @NotBlank
+        private String idToken;
 }

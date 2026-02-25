@@ -21,10 +21,9 @@ spring:
       hibernate:
         format-sql: true
 
-  spring:
-   flyway:
-     enabled: true
-     locations: classpath:db/migration
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
      
   data:
     redis:
@@ -48,6 +47,6 @@ app:
     google-client-id: ${GOOGLE_CLIENT_ID}
     jwt:
       secret: ${JWT_SECRET}
-      access-token-exp-seconds: 3600
-      refresh-token-exp-seconds: 1209600
+      access-token-exp-minutes: 60
+      refresh-token-exp-days: 14
 

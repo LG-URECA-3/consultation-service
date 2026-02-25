@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import team.sangbu3jo.apimodule.auth.dto.AuthTokenResponse;
 import team.sangbu3jo.apimodule.auth.dto.GoogleLoginRequest;
+import team.sangbu3jo.apimodule.auth.dto.RefreshTokenRequest;
 import team.sangbu3jo.apimodule.auth.service.AuthService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 
@@ -19,7 +20,11 @@ public class AuthController {
 
     @PostMapping("/google")
     public ApiResponse<AuthTokenResponse> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
-        AuthTokenResponse response = authService.loginWithGoogle(request.idToken());
-        return ApiResponse.ok(response);
+        return ApiResponse.ok(authService.loginWithGoogle(request.getIdToken()));
+    }
+
+    @PostMapping("/refresh")
+    public ApiResponse<AuthTokenResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ApiResponse.ok(authService.refresh(request.getRefreshToken()));
     }
 }

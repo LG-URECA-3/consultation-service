@@ -30,11 +30,14 @@ public class GoogleTokenVerifier {
 
     public GoogleUserPayload verify(String idTokenString) {
         try {
-            GoogleIdToken idToken = verifier.verify(idTokenString);
-
             if (idTokenString == null || idTokenString.isBlank() || idTokenString.chars().filter(ch -> ch == '.').count() != 2) {
                 throw new ApiException(ErrorCode.AUTH_INVALID_GOOGLE_TOKEN);
             }
+
+
+            GoogleIdToken idToken = verifier.verify(idTokenString);
+
+
 
             if (idToken == null) {
                 throw new ApiException(ErrorCode.AUTH_INVALID_GOOGLE_TOKEN);
