@@ -9,16 +9,21 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import team.sangbu3jo.apimodule.auth.jwt.JwtProvider;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
+
+import static team.sangbu3jo.apimodule.auth.security.SecurityConstants.AUTH_WHITELIST;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
+    private static final AntPathMatcher pathMatcher = new AntPathMatcher();
 
     public JwtAuthenticationFilter(JwtProvider jwtProvider) {
         this.jwtProvider = jwtProvider;
@@ -27,9 +32,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
-        return uri.startsWith("/api/v1/auth/")
-                || uri.startsWith("/swagger-ui/")
-                || uri.startsWith("/v3/api-docs/");
+
+        // AUTH_WHITELIST 배열을 순회하면서, 현재 요청 URI가 패턴에 맞는지 검사합니다.
+        // 하나라도 일치하면 true를 반환하여 필터를 건너뜁니다.
+        return Arrays.stream(AUTH_WHITELIST)
+                .anyMatch(pattern -> pathMatcher.match(pattern, uri));
     }
 
     @Override
