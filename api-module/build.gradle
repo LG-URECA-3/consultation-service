@@ -80,7 +80,7 @@ tasks.register('runWithTest') {
 	dependsOn 'test', 'bootRun'
 }
 
-tasks.register('testAuth') {
+tasks.register('testAuth', Test) {
 	group = 'verification'
 	description = 'Run auth-related tests only'
 	useJUnitPlatform()

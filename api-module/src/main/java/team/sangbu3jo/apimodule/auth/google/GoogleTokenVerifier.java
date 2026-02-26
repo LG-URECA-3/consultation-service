@@ -1,18 +1,17 @@
 package team.sangbu3jo.apimodule.auth.google;
 
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
-import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.gson.GsonFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import team.sangbu3jo.apimodule.support.error.ApiException;
-import team.sangbu3jo.apimodule.support.error.ErrorCode;
-
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Collections;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
+import team.sangbu3jo.apimodule.support.error.ApiException;
+import team.sangbu3jo.apimodule.support.error.ErrorCode;
 
 @Component
 public class GoogleTokenVerifier {

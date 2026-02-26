@@ -15,7 +15,6 @@ import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 import team.sangbu3jo.coremodule.consultation.domain.Priority;
 import team.sangbu3jo.coremodule.consultation.domain.SenderType;
-import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 
