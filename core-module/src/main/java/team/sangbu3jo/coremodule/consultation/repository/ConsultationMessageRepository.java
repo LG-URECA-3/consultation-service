@@ -15,8 +15,4 @@ public interface ConsultationMessageRepository extends JpaRepository<Consultatio
         """
         )
     int findMaxSeq(@Param("consultationId") Long consultationId);
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> develop

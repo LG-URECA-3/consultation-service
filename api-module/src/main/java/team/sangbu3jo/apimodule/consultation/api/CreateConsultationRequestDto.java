@@ -12,11 +12,7 @@ public class CreateConsultationRequestDto {
 
     private Long customerId;
     private ChannelType channel;               // CALL/CHAT/...
-<<<<<<< HEAD
-    private ProductLineCode productLineCode;     // BILLING/...
-=======
     private ProductLineCode productLineCode;   // MOBILE/INTERNET/...
->>>>>>> develop
     private Long issueTypeId;                  // optional
     private Priority priority;                 // optional (default MID)
     private String initialMessage;             // optional

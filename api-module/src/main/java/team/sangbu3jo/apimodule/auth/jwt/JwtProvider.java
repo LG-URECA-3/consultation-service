@@ -1,19 +1,19 @@
 package team.sangbu3jo.apimodule.auth.jwt;
 
-import io.jsonwebtoken.*;
-import io.jsonwebtoken.security.Keys;
-import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import team.sangbu3jo.apimodule.support.error.ApiException;
-import team.sangbu3jo.apimodule.support.error.ErrorCode;
-
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.Map;
+import javax.crypto.SecretKey;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.stereotype.Component;
+import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
+import team.sangbu3jo.apimodule.support.error.ApiException;
+import team.sangbu3jo.apimodule.support.error.ErrorCode;
 
 @Component
 public class JwtProvider {
