@@ -1,4 +1,4 @@
-package team.sangbu3jo.apimodule.consultation.api;
+package team.sangbu3jo.apimodule.consultation.controller;
 
 import java.time.Instant;
 import java.util.List;
@@ -14,7 +14,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import team.sangbu3jo.apimodule.consultation.application.ConsultationService;
+import team.sangbu3jo.apimodule.consultation.dto.AssignResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.ConsultationDetailResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.ConsultationListResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
+import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationResponseDto;
+import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 

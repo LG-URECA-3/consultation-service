@@ -1,4 +1,4 @@
-package team.sangbu3jo.apimodule.consultation.application;
+package team.sangbu3jo.apimodule.consultation.service;
 
 import java.time.Instant;
 import java.util.List;
@@ -8,11 +8,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
-import team.sangbu3jo.apimodule.consultation.api.AssignResponseDto;
-import team.sangbu3jo.apimodule.consultation.api.ConsultationDetailResponseDto;
-import team.sangbu3jo.apimodule.consultation.api.ConsultationListResponseDto;
-import team.sangbu3jo.apimodule.consultation.api.CreateConsultationRequestDto;
-import team.sangbu3jo.apimodule.consultation.api.CreateConsultationResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.AssignResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.ConsultationDetailResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.ConsultationListResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
+import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationResponseDto;
 import team.sangbu3jo.apimodule.support.error.ApiException;
 import team.sangbu3jo.apimodule.support.error.ErrorCode;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
