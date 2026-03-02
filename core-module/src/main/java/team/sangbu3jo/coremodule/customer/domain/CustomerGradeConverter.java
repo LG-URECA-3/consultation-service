@@ -1,4 +1,4 @@
-package team.sangbu3jo.coremodule.consultation.domain;
+package team.sangbu3jo.coremodule.customer.domain;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;

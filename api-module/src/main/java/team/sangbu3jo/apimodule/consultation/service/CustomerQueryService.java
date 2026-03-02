@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 import team.sangbu3jo.apimodule.consultation.cache.dto.ConsultationContextCacheDto;
 import team.sangbu3jo.apimodule.support.error.ApiException;
 import team.sangbu3jo.apimodule.support.error.ErrorCode;
-import team.sangbu3jo.coremodule.consultation.domain.Customer;
-import team.sangbu3jo.coremodule.consultation.repository.CustomerRepository;
+import team.sangbu3jo.coremodule.customer.domain.Customer;
+import team.sangbu3jo.coremodule.customer.repository.CustomerRepository;
 
 @Service
 @RequiredArgsConstructor

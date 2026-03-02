@@ -1,4 +1,4 @@
-package team.sangbu3jo.coremodule.consultation.domain;
+package team.sangbu3jo.coremodule.customer.domain;
 
 /**
  * 고객 등급. DB customers.grade (한글 값 저장 시 CustomerGradeConverter 사용)

@@ -1,7 +1,7 @@
-package team.sangbu3jo.coremodule.consultation.repository;
+package team.sangbu3jo.coremodule.customer.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import team.sangbu3jo.coremodule.consultation.domain.Customer;
+import team.sangbu3jo.coremodule.customer.domain.Customer;
 
 import java.util.Optional;
 
