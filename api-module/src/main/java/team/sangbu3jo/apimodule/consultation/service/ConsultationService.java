@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import team.sangbu3jo.apimodule.consultation.dto.ConsultationDetailResponseDto;
 import team.sangbu3jo.apimodule.consultation.dto.ConsultationListResponseDto;
 import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
 import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationResponseDto;
+import team.sangbu3jo.apimodule.consultation.event.ConsultationCreatedEvent;
 import team.sangbu3jo.apimodule.support.error.ApiException;
 import team.sangbu3jo.apimodule.support.error.ErrorCode;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
@@ -32,11 +34,13 @@ public class ConsultationService {
     private final ConsultationRepository consultationRepository;
     private final ConsultationMessageRepository consultationMessageRepository;
     private final ConsultationRecordRepository consultationRecordRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 상담 접수 생성:
      * - consultations에 WAITING으로 생성
      * - initialMessage가 있으면 consultation_messages에 seq=1로 저장
+     * - 커밋 후 후속 처리(대기열 등록, 캐시 워밍)는 이벤트로 넘김
      */
     @Transactional
     public CreateConsultationResponseDto create(CreateConsultationRequestDto req) {
@@ -59,14 +63,14 @@ public class ConsultationService {
                 .startedAt(null)
                 .endedAt(null)
                 .viewCount(0)
-                // version/createdAt/updatedAt은 DB default가 있으니 null로 둬도 됨
                 .build();
 
         Consultation saved = consultationRepository.save(consultation);
 
         // 초기 메시지 저장 (있으면)
         if (req.getInitialMessage() != null && !req.getInitialMessage().isBlank()) {
-            int nextSeq = consultationMessageRepository.findMaxSeq(saved.getConsultationId()) + 1;
+            Integer maxSeq = consultationMessageRepository.findMaxSeq(saved.getConsultationId());
+            int nextSeq = (maxSeq == null ? 0 : maxSeq) + 1;
 
             ConsultationMessage msg = ConsultationMessage.builder()
                     .consultationId(saved.getConsultationId())
@@ -78,6 +82,11 @@ public class ConsultationService {
 
             consultationMessageRepository.save(msg);
         }
+
+        // 실제 후속 처리는 AFTER_COMMIT 리스너에서 수행
+        eventPublisher.publishEvent(
+                new ConsultationCreatedEvent(saved.getConsultationId(), saved.getCustomerId())
+        );
 
         return new CreateConsultationResponseDto(
                 saved.getConsultationId(),
@@ -91,14 +100,8 @@ public class ConsultationService {
         if (req.getCustomerId() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
         if (req.getChannel() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
         if (req.getProductLineCode() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
-
-        // TODO(선택): 고객 존재 여부 검증 (customers 엔티티/리포지토리 생기면 추가)
     }
 
-    /**
-     * WAITING 상태의 상담을 현재 상담사가 선점(assign)한다.
-     * 동시 수락 방지를 위해 "조건부 update"로 1명만 성공하도록 한다.
-     */
     @Transactional
     public AssignResponseDto assign(Long consultationId, Long loginUserId) {
         Instant now = Instant.now();
@@ -130,7 +133,6 @@ public class ConsultationService {
         return AssignResponseDto.from(c);
     }
 
-    // API-113 상담 목록 조회 (요약만)
     @Transactional(readOnly = true)
     public List<ConsultationListResponseDto> getConsultations(
             Instant startDate,
@@ -160,13 +162,12 @@ public class ConsultationService {
                             .startedAt(c.getStartedAt())
                             .endedAt(c.getEndedAt())
                             .summaryStatus(summaryStatus)
-                            .embeddingStatus(null) // TODO: ES 인덱싱 상태 연동 시 채우기
+                            .embeddingStatus(null)
                             .build();
                 })
                 .toList();
     }
 
-    // API-114 상담 상세 조회 (원문 + 요약 + 상태값)
     @Transactional(readOnly = true)
     public ConsultationDetailResponseDto getConsultationDetail(Long consultationId) {
 
@@ -205,7 +206,7 @@ public class ConsultationService {
                                 .toList()
                 )
                 .summaryStatus(summaryStatus)
-                .embeddingStatus(null) // TODO: ES 인덱싱 상태 연동 시 채우기
+                .embeddingStatus(null)
                 .build();
     }
 }
