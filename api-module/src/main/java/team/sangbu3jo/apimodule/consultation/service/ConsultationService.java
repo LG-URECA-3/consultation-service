@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepo
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ConsultationService {
@@ -35,6 +37,8 @@ public class ConsultationService {
     private final ConsultationMessageRepository consultationMessageRepository;
     private final ConsultationRecordRepository consultationRecordRepository;
     private final ApplicationEventPublisher eventPublisher;
+
+    private final ConsultationQueueService consultationQueueService;
 
     /**
      * 상담 접수 생성:
@@ -125,6 +129,13 @@ public class ConsultationService {
                             "agentId", c.getAgentId()
                     )
             );
+        }
+
+        // ✅ assign 성공했으니 대기열에서 제거 (표시용 데이터 정리)
+        try {
+            consultationQueueService.removeWaitingConsultation(consultationId);
+        } catch (Exception e) {
+            log.error("Failed to remove waiting consultation from queue. consultationId={}", consultationId, e);
         }
 
         Consultation c = consultationRepository.findById(consultationId)

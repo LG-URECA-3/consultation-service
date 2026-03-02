@@ -13,19 +13,31 @@ public record ConsultationContextCacheDto(
     public record CustomerDto(
             Long customerId,
             String name,
-            String grade
+            String grade,
+            String gender,
+            Integer age,
+            Integer totalConsultCount,
+            Instant lastConsultedAt,
+            String phoneMask
     ) {}
 
     public record RecentConsultationDto(
             Long consultationId,
+            String statusCode,
+            String channelCode,
+            String productLineCode,
             String summaryText,
             Instant endedAt
     ) {}
 
     public record CurrentConsultationDto(
             Long consultationId,
+            Long customerId,
+            Long agentId,
             String statusCode,
             String channelCode,
-            String productLineCode
+            String productLineCode,
+            Long issueTypeId,
+            String priorityCode
     ) {}
 }

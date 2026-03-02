@@ -14,6 +14,7 @@ public enum ErrorCode {
   
     CONSULTATION_NOT_FOUND(404, "CONSULTATION_NOT_FOUND", "상담을 찾을 수 없습니다."),
     CONSULTATION_ALREADY_ASSIGNED(409, "CONSULTATION_ALREADY_ASSIGNED", "이미 다른 상담사가 수락했습니다."),
+    CUSTOMER_NOT_FOUND(404, "CUSTOMER_NOT_FOUND", "고객을 찾을 수 없습니다."),
 
     AUTH_INVALID_GOOGLE_TOKEN(401, "AUTH_001", "유효하지 않은 Google ID Token입니다."),
     AUTH_GOOGLE_EMAIL_NOT_VERIFIED(401, "AUTH_002", "이메일 인증이 완료되지 않은 구글 계정입니다."),

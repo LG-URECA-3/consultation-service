@@ -22,8 +22,8 @@ public class ConsultationCacheService {
     private static final Duration TTL = Duration.ofMinutes(20);
 
     private final ConsultationRepository consultationRepository;
-//    private final CustomerQueryService customerQueryService; // 예시
-//    private final RecentConsultationQueryService recentConsultationQueryService; // 예시
+    private final CustomerQueryService customerQueryService;
+    private final RecentConsultationQueryService recentConsultationQueryService;
     private final StringRedisTemplate stringRedisTemplate;
     private final ObjectMapper objectMapper;
 
@@ -31,18 +31,22 @@ public class ConsultationCacheService {
         Consultation consultation = consultationRepository.findById(consultationId)
                 .orElseThrow(() -> new IllegalArgumentException("Consultation not found: " + consultationId));
 
-//        ConsultationContextCacheDto.CustomerDto customer =
-//                customerQueryService.getCustomerSummary(customerId);
-//
-//        List<ConsultationContextCacheDto.RecentConsultationDto> recentConsultations =
-//                recentConsultationQueryService.getRecentConsultations(customerId);
+        ConsultationContextCacheDto.CustomerDto customer =
+                customerQueryService.getCustomerSummary(customerId);
+
+        List<ConsultationContextCacheDto.RecentConsultationDto> recentConsultations =
+                recentConsultationQueryService.getRecentConsultations(customerId);
 
         ConsultationContextCacheDto.CurrentConsultationDto currentConsultation =
                 new ConsultationContextCacheDto.CurrentConsultationDto(
                         consultation.getConsultationId(),
-                        consultation.getStatusCode().name(),
-                        consultation.getChannelCode().name(),
-                        consultation.getProductLineCode().name()
+                        consultation.getCustomerId(),
+                        consultation.getAgentId(),
+                        consultation.getStatusCode() != null ? consultation.getStatusCode().name() : null,
+                        consultation.getChannelCode() != null ? consultation.getChannelCode().name() : null,
+                        consultation.getProductLineCode() != null ? consultation.getProductLineCode().name() : null,
+                        consultation.getIssueTypeId(),
+                        consultation.getPriorityCode() != null ? consultation.getPriorityCode().name() : null
                 );
 
         ConsultationContextCacheDto cacheDto = new ConsultationContextCacheDto(
