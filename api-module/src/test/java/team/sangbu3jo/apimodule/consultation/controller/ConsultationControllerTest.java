@@ -1,28 +1,42 @@
 package team.sangbu3jo.apimodule.consultation.controller;
 
-import jakarta.transaction.Transactional;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+
 import team.sangbu3jo.apimodule.auth.jwt.JwtProvider;
-import team.sangbu3jo.coremodule.consultation.domain.*;
+import team.sangbu3jo.apimodule.consultation.service.ConsultationQueueService;
+import team.sangbu3jo.coremodule.consultation.domain.ChannelType;
+import team.sangbu3jo.coremodule.consultation.domain.Consultation;
+import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
+import team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord;
+import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
+import team.sangbu3jo.coremodule.consultation.domain.Priority;
+import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
+import team.sangbu3jo.coremodule.consultation.domain.SenderType;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 
-import java.time.Instant;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Transactional
 class ConsultationControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -32,19 +46,32 @@ class ConsultationControllerTest {
     @Autowired ConsultationRecordRepository consultationRecordRepository;
     @Autowired ConsultationMessageRepository consultationMessageRepository;
 
+    @Autowired ConsultationQueueService consultationQueueService;
+    @Autowired StringRedisTemplate stringRedisTemplate;
+
     private Long consultationId;
+    private Long waitingConsultationId;
     private String accessToken;
 
     @BeforeEach
     void setUp() {
-        // 1) Consultation 저장 (NOT NULL 컬럼 채우기)
-        Consultation c = Consultation.builder()
+        // DB / Redis 정리
+        consultationMessageRepository.deleteAll();
+        consultationRecordRepository.deleteAll();
+        consultationRepository.deleteAll();
+        stringRedisTemplate.delete("waiting:consultations");
+        stringRedisTemplate.delete("consultation:context:1");
+        stringRedisTemplate.delete("consultation:context:2");
+        stringRedisTemplate.delete("consultation:context:3");
+
+        // 1) 상세/목록 조회용 DONE 상담 저장
+        Consultation doneConsultation = Consultation.builder()
                 .customerId(100L)
                 .agentId(200L)
-                .channelCode(ChannelType.CHAT)             
-                .productLineCode(ProductLineCode.MOBILE)   
-                .statusCode(ConsultationStatus.DONE)       
-                .issueTypeId(null)
+                .channelCode(ChannelType.CHAT)
+                .productLineCode(ProductLineCode.MOBILE)
+                .statusCode(ConsultationStatus.DONE)
+                .issueTypeId(1L)
                 .finalResultCode(null)
                 .priorityCode(Priority.MID)
                 .parentConsultationId(null)
@@ -55,10 +82,9 @@ class ConsultationControllerTest {
                 .updatedAt(Instant.now())
                 .build();
 
-        Consultation saved = consultationRepository.save(c);
-        this.consultationId = saved.getConsultationId();
+        Consultation savedDone = consultationRepository.save(doneConsultation);
+        this.consultationId = savedDone.getConsultationId();
 
-        // 2) Record 저장 (summary_text NOT NULL)
         ConsultationRecord record = ConsultationRecord.builder()
                 .consultationId(this.consultationId)
                 .summaryText("요금제 변경 문의 요약")
@@ -71,7 +97,6 @@ class ConsultationControllerTest {
                 .build();
         consultationRecordRepository.save(record);
 
-        // 3) Messages 저장 (content NOT NULL)
         consultationMessageRepository.save(
                 ConsultationMessage.builder()
                         .consultationId(this.consultationId)
@@ -92,34 +117,121 @@ class ConsultationControllerTest {
                         .build()
         );
 
-        // 4) JWT 생성 (JwtAuthenticationFilter가 role/type/email claim을 기대할 수 있어 그대로 넣음)
-        // userId/email/role은 필터에서 사용하는 규칙에 맞춰야 함
+        // 2) assign / waiting 테스트용 WAITING 상담 저장
+        Consultation waitingConsultation = Consultation.builder()
+                .customerId(101L)
+                .agentId(null)
+                .channelCode(ChannelType.CALL)
+                .productLineCode(ProductLineCode.MOBILE)
+                .statusCode(ConsultationStatus.WAITING)
+                .issueTypeId(2L)
+                .finalResultCode(null)
+                .priorityCode(Priority.MID)
+                .parentConsultationId(null)
+                .startedAt(null)
+                .endedAt(null)
+                .viewCount(0)
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
+                .build();
+
+        Consultation savedWaiting = consultationRepository.save(waitingConsultation);
+        this.waitingConsultationId = savedWaiting.getConsultationId();
+
+        // waiting queue 등록
+        consultationQueueService.enqueueWaitingConsultation(waitingConsultationId);
+
+        // JWT
         this.accessToken = jwtProvider.generateAccessToken(
                 200L,
                 "agent@test.com",
-                "AGENT" // 프로젝트에서 기대하는 role 값과 맞추기
+                "AGENT"
         );
     }
 
     @Test
     void list_should_return_200_with_bearer_token() throws Exception {
         mockMvc.perform(
-                get("/api/v1/consultations")
-                        .header("Authorization", "Bearer " + accessToken)
-        ).andExpect(status().isOk());
+                        get("/api/v1/consultations")
+                                .header("Authorization", "Bearer " + accessToken)
+                )
+                .andExpect(status().isOk());
     }
 
     @Test
     void detail_should_return_200_with_bearer_token() throws Exception {
         mockMvc.perform(
-                get("/api/v1/consultations/" + consultationId)
-                        .header("Authorization", "Bearer " + accessToken)
-        ).andExpect(status().isOk());
+                        get("/api/v1/consultations/" + consultationId)
+                                .header("Authorization", "Bearer " + accessToken)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.consultationId", is(consultationId.intValue())))
+                .andExpect(jsonPath("$.data.summaryText", is("요금제 변경 문의 요약")));
     }
 
     @Test
     void list_should_return_401_without_token() throws Exception {
         mockMvc.perform(get("/api/v1/consultations"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void create_should_return_200() throws Exception {
+        String requestBody = """
+                {
+                  "customerId": 1,
+                  "channel": "CHAT",
+                  "productLineCode": "MOBILE",
+                  "issueTypeId": 1,
+                  "priority": "MID",
+                  "initialMessage": "상담 신청합니다."
+                }
+                """;
+
+        mockMvc.perform(
+                        post("/api/v1/consultations")
+                                .header("Authorization", "Bearer " + accessToken) // ✨ 여기 추가
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(requestBody)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.consultationId", notNullValue()))
+                .andExpect(jsonPath("$.data.status", is("WAITING")));
+    }
+
+    @Test
+    void assign_should_return_200() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/consultations/" + waitingConsultationId + "/assign")
+                                .header("Authorization", "Bearer " + accessToken) // ✨ 여기 추가
+                                .header("X-USER-ID", 1L)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.consultationId", is(waitingConsultationId.intValue())))
+                .andExpect(jsonPath("$.data.agentId", is(1)))
+                .andExpect(jsonPath("$.data.status", is("IN_PROGRESS")));
+    }
+
+    @Test
+    void waiting_list_should_return_200() throws Exception {
+        mockMvc.perform(
+                        get("/api/v1/consultations/waiting")
+                                .header("Authorization", "Bearer " + accessToken) // ✨ 여기 추가
+                                .param("limit", "10")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].consultationId", is(waitingConsultationId.intValue())))
+                .andExpect(jsonPath("$[0].statusCode", is("WAITING")));
+    }
+
+    @Test
+    void waiting_count_should_return_200() throws Exception {
+        mockMvc.perform(
+                        get("/api/v1/consultations/waiting/count")
+                                .header("Authorization", "Bearer " + accessToken) // ✨ 여기 추가
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.waitingCount", is(1)));
     }
 }

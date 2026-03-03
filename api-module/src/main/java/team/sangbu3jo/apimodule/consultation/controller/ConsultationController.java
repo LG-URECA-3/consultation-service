@@ -89,14 +89,14 @@ public class ConsultationController {
     }
 
 
-    @GetMapping("/api/consultations/waiting")
+    @GetMapping("/waiting")
     public List<WaitingConsultationResponseDto> getWaitingConsultations(
             @RequestParam(defaultValue = "20") int limit
     ) {
         return consultationService.getWaitingConsultations(limit);
     }
 
-    @GetMapping("/api/consultations/waiting/count")
+    @GetMapping("/waiting/count")
     public WaitingQueueCountResponseDto getWaitingQueueCount() {
         return consultationService.getWaitingQueueCount();
     }
