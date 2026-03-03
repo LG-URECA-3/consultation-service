@@ -220,9 +220,9 @@ class ConsultationControllerTest {
                                 .param("limit", "10")
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].consultationId", is(waitingConsultationId.intValue())))
-                .andExpect(jsonPath("$[0].statusCode", is("WAITING")));
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].consultationId", is(waitingConsultationId.intValue())))
+                .andExpect(jsonPath("$.data[0].statusCode", is("WAITING")));
     }
 
     @Test
@@ -232,6 +232,6 @@ class ConsultationControllerTest {
                                 .header("Authorization", "Bearer " + accessToken) // ✨ 여기 추가
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.waitingCount", is(1)));
+                .andExpect(jsonPath("$.data.waitingCount", is(1)));
     }
 }
