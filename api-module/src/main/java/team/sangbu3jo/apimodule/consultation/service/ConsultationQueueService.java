@@ -1,6 +1,7 @@
 package team.sangbu3jo.apimodule.consultation.service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -83,13 +84,21 @@ public class ConsultationQueueService {
     /**
      * 대기열 앞에서부터 limit개 조회
      */
-    public Set<String> getWaitingConsultations(int limit) {
+    public List<Long> getWaitingConsultationIds(int limit) {
         if (limit <= 0) {
             throw new IllegalArgumentException("limit must be greater than 0");
         }
 
-        return stringRedisTemplate.opsForZSet()
+        Set<String> result = stringRedisTemplate.opsForZSet()
                 .range(WAITING_QUEUE_KEY, 0, limit - 1);
+
+        if (result == null || result.isEmpty()) {
+            return List.of();
+        }
+
+        return result.stream()
+                .map(Long::valueOf)
+                .toList();
     }
 
     /**

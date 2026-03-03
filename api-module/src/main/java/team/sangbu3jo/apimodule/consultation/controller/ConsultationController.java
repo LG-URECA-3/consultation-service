@@ -14,11 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import team.sangbu3jo.apimodule.consultation.dto.AssignResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.ConsultationDetailResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.ConsultationListResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
-import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.*;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
@@ -90,5 +86,18 @@ public class ConsultationController {
         return ApiResponse.ok(
                 consultationService.getConsultationDetail(consultationId)
         );
+    }
+
+
+    @GetMapping("/api/consultations/waiting")
+    public List<WaitingConsultationResponseDto> getWaitingConsultations(
+            @RequestParam(defaultValue = "20") int limit
+    ) {
+        return consultationService.getWaitingConsultations(limit);
+    }
+
+    @GetMapping("/api/consultations/waiting/count")
+    public WaitingQueueCountResponseDto getWaitingQueueCount() {
+        return consultationService.getWaitingQueueCount();
     }
 }
