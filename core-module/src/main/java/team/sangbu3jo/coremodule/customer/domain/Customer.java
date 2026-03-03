@@ -1,4 +1,4 @@
-package team.sangbu3jo.coremodule.consultation.domain;
+package team.sangbu3jo.coremodule.customer.domain;
 
 import java.time.Instant;
 

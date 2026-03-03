@@ -42,4 +42,6 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                               @Param("status") ConsultationStatus status,
                               @Param("start") Instant start,
                               @Param("end") Instant end);
+
+    List<Consultation> findTop5ByCustomerIdOrderByEndedAtDescConsultationIdDesc(Long customerId);
 }

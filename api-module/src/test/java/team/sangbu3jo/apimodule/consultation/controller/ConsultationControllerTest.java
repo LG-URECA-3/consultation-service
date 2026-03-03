@@ -1,4 +1,4 @@
-package team.sangbu3jo.apimodule.consultation.api;
+package team.sangbu3jo.apimodule.consultation.controller;
 
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
