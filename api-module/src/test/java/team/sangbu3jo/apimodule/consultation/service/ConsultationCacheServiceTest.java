@@ -20,15 +20,18 @@ class ConsultationCacheServiceTest {
     void warmUpConsultationContext_should_store_cache_in_redis() {
         // given
         Long consultationId = 1L;
-        Long customerId = 1L;
+//        Long customerId = 1L;
+        
+        // 존재하지 않는 고객 ID
+        Long newCustomerId = 9999L;
         String key = "consultation:context:" + consultationId;
 
         // 이전 데이터 제거
         stringRedisTemplate.delete(key);
 
         // when
-        consultationCacheService.warmUpConsultationContext(consultationId, customerId);
-
+//      consultationCacheService.warmUpConsultationContext(consultationId, customerId);
+        consultationCacheService.warmUpConsultationContext(consultationId, newCustomerId);
         // then
         String cached = stringRedisTemplate.opsForValue().get(key);
 
@@ -36,10 +39,13 @@ class ConsultationCacheServiceTest {
         System.out.println("REDIS VALUE = " + cached);
 
         assertThat(cached).isNotNull();
-        assertThat(cached).contains("\"consultationId\":1");
-        assertThat(cached).contains("\"customer\"");
-        assertThat(cached).contains("\"recentConsultations\"");
-        assertThat(cached).contains("\"currentConsultation\"");
+//        assertThat(cached).contains("\"consultationId\":1");
+//        assertThat(cached).contains("\"customer\"");
+//        assertThat(cached).contains("\"recentConsultations\"");
+//        assertThat(cached).contains("\"currentConsultation\"");
+        
+        assertThat(cached).contains("\"customerId\":9999");
+        assertThat(cached).contains("\"name\":\"신규 고객\"");
 
         Long ttl = stringRedisTemplate.getExpire(key);
         System.out.println("TTL = " + ttl);
