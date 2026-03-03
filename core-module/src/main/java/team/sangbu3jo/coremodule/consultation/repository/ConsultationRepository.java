@@ -44,4 +44,6 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                               @Param("end") Instant end);
 
     List<Consultation> findTop5ByCustomerIdOrderByEndedAtDescConsultationIdDesc(Long customerId);
+
+    List<Consultation> findAllByConsultationIdIn(java.util.Collection<Long> consultationIds);
 }
