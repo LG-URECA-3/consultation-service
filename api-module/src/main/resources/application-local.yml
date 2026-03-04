@@ -39,6 +39,11 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
+  cloud:
+    aws:
+      parameter-store:
+        enabled: false
+
 server:
   port: ${SERVER_PORT_API}
 
