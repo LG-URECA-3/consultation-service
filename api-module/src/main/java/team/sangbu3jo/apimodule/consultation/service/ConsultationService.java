@@ -35,6 +35,8 @@ public class ConsultationService {
     private final ApplicationEventPublisher eventPublisher;
 
     private final ConsultationQueueService consultationQueueService;
+    
+    private final DailyDoneCounterService dailyDoneCounterService;
 
     /**
      * 상담 접수 생성:
@@ -250,5 +252,31 @@ public class ConsultationService {
     public WaitingQueueCountResponseDto getWaitingQueueCount() {
         long count = consultationQueueService.getWaitingQueueSize();
         return new WaitingQueueCountResponseDto(count);
+    }
+    
+    @Transactional
+    public long complete(Long consultationId) {
+        Instant now = Instant.now();
+
+        int updated = consultationRepository.completeIfInProgress(
+                consultationId,
+                now,
+                ConsultationStatus.IN_PROGRESS,
+                ConsultationStatus.DONE
+        );
+
+        if (updated == 0) {
+            // 상태가 IN_PROGRESS가 아니거나, 없는 상담
+            Consultation c = consultationRepository.findById(consultationId)
+                    .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+
+            throw new ApiException(
+                    ErrorCode.INVALID_REQUEST,
+                    Map.of("currentStatus", c.getStatusCode() != null ? c.getStatusCode().name() : null)
+            );
+        }
+
+        // 완료 전환이 성공한 경우에만 오늘 카운트 증가
+        return dailyDoneCounterService.incrementToday();
     }
 }
