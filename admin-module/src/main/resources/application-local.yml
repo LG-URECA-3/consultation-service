@@ -21,6 +21,11 @@ spring:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
 
+  cloud:
+    aws:
+      parameter-store:
+        enabled: false
+
 server:
   port: ${SERVER_PORT_ADMIN}
 
