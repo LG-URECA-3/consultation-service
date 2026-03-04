@@ -16,12 +16,15 @@ class ConsultationCacheServiceTest {
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
     @Test
     void warmUpConsultationContext_should_store_cache_in_redis() {
         // given
         Long consultationId = 1L;
 //        Long customerId = 1L;
-        
+
         // 존재하지 않는 고객 ID
         Long newCustomerId = 9999L;
         String key = "consultation:context:" + consultationId;
@@ -43,7 +46,7 @@ class ConsultationCacheServiceTest {
 //        assertThat(cached).contains("\"customer\"");
 //        assertThat(cached).contains("\"recentConsultations\"");
 //        assertThat(cached).contains("\"currentConsultation\"");
-        
+
         assertThat(cached).contains("\"customerId\":9999");
         assertThat(cached).contains("\"name\":\"신규 고객\"");
 
