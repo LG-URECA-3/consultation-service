@@ -24,7 +24,20 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                         @Param("now") Instant now,
                         @Param("waiting") ConsultationStatus waiting,
                         @Param("inProgress") ConsultationStatus inProgress);
-
+    
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        update Consultation c
+           set c.statusCode = :done,
+               c.endedAt = :now
+         where c.consultationId = :consultationId
+           and c.statusCode = :inProgress
+    """)
+    int completeIfInProgress(@Param("consultationId") Long consultationId,
+                             @Param("now") Instant now,
+                             @Param("inProgress") ConsultationStatus inProgress,
+                             @Param("done") ConsultationStatus done);
+    
      // API-113 상담 목록 조회
      // startedAt 기준 필터
     @Query("""
