@@ -14,6 +14,10 @@ java {
 	}
 }
 
+bootJar {
+	archiveFileName = 'admin.jar'
+}
+
 configurations {
 	compileOnly {
 		extendsFrom annotationProcessor
@@ -30,6 +34,10 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5' // Swagger
 	implementation 'com.github.ulisesbocchio:jasypt-spring-boot-starter:3.0.5' // 암호화
+	
+	// AWS SSM Parameter Store 
+	implementation 'io.awspring.cloud:spring-cloud-starter-aws-parameter-store-config:2.4.2'
+
 	compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	runtimeOnly 'com.mysql:mysql-connector-j'

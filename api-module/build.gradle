@@ -14,6 +14,10 @@ java {
 	}
 }
 
+bootJar {
+	archiveFileName = 'api.jar'
+}
+
 configurations {
 	compileOnly {
 		extendsFrom annotationProcessor
@@ -38,6 +42,9 @@ dependencies {
 	implementation 'org.springframework.kafka:spring-kafka'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5' // Swagger
 	implementation 'com.github.ulisesbocchio:jasypt-spring-boot-starter:3.0.5' // 암호화
+	
+	// AWS SSM Parameter Store 
+	implementation 'io.awspring.cloud:spring-cloud-starter-aws-parameter-store-config:2.4.4' 
 
 	// Google 로그인 (ID Token 검증용)
 	implementation 'com.google.api-client:google-api-client:2.6.0'

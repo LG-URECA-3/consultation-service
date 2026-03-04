@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import team.sangbu3jo.apimodule.consultation.dto.AssignResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.CompleteConsultationResponseDto;
 import team.sangbu3jo.apimodule.consultation.dto.ConsultationDetailResponseDto;
 import team.sangbu3jo.apimodule.consultation.dto.ConsultationListResponseDto;
 import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
@@ -220,6 +221,58 @@ public class ConsultationController {
             @RequestHeader(name = "X-USER-ID") Long userId
     ) {
         return ApiResponse.ok(consultationService.assign(consultationId, userId));
+    }
+
+    @Operation(
+            summary = "상담 완료",
+            description = """
+                    IN_PROGRESS 상태의 상담을 DONE으로 완료 처리합니다.
+                    - 완료 처리 성공 시 오늘 날짜(KST) 기준 완료 건수가 1 증가합니다.
+                    - 같은 상담을 중복 완료 호출해도(IN_PROGRESS가 아니면) 카운트는 증가하지 않습니다.
+                    - 카운터는 자정(다음날 00:00) 기준으로 자동 초기화됩니다.
+                    """
+    )
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "상담 완료 처리 성공",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "상담 완료 처리 성공",
+                                    value = """
+                                            {
+                                              "success": true,
+                                              "data": {
+                                                "todayDoneCount": 3
+                                              },
+                                              "error": null
+                                            }
+                                            """
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "상담 상태가 IN_PROGRESS가 아니어서 완료 불가"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401",
+                    description = "인증 필요"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404",
+                    description = "상담을 찾을 수 없음"
+            )
+    })
+    @PostMapping("/{consultationId}/complete")
+    public ApiResponse<CompleteConsultationResponseDto> complete(
+            @Parameter(description = "완료 처리할 상담 ID", example = "14")
+            @PathVariable Long consultationId
+    ) {
+        long todayDoneCount = consultationService.complete(consultationId);
+        return ApiResponse.ok(new CompleteConsultationResponseDto(todayDoneCount));
     }
 
     @Operation(
