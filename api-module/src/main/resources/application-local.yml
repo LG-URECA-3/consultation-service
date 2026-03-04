@@ -4,42 +4,36 @@ spring:
 
   security:
     user:
-      name: ${BASIC_AUTH_USERNAME}
-      password: ${BASIC_AUTH_PASSWORD}
+      name: your_basic_auth_username
+      password: your_basic_auth_password
 
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    driver-class-name: ${DB_DRIVER}
+    url: jdbc:mysql://localhost:3306/consultation_db
+    username: root
+    password: 12345678
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: none # Flyway로 데이터베이스 스키마 관리
     show-sql: true
     properties:
       hibernate:
         format-sql: true
 
-  spring:
-   flyway:
-     enabled: true
-     locations: classpath:db/migration
-     
   data:
     redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT}
+      host: localhost
+      port: 6379
 
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    bootstrap-servers: localhost:9092
     consumer:
-      group-id: ${KAFKA_CONSUMER_GROUP_ID}
-      auto-offset-reset: ${KAFKA_AUTO_OFFSET_RESET}
+      group-id: consultation-group
+      auto-offset-reset: earliest
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 server:
-  port: ${SERVER_PORT_API}
-
+  port: 8081

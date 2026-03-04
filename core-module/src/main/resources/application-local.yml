@@ -3,32 +3,22 @@ spring:
     name: consultation-service
 
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    driver-class-name: ${DB_DRIVER}
+    url: jdbc:mysql://localhost:3306/consultation_db
+    username: root
+    password: 12345678
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: none # Flyway로 데이터베이스 스키마 관리
     show-sql: true
     properties:
       hibernate:
         format-sql: true
 
   flyway:
-    enabled: true
+    enabled: true # Flyway 활성화
     locations: classpath:db/migration
 
 server:
-  port: ${SERVER_PORT_CORE}
-
-# 상담 초기 데이터(JSON) 세팅 시 true로 설정
-consultation:
-  seed:
-    enabled: true
-
-app:
-  crypto:
-    aes-secret: ${AES_SECRET}
-    hash-secret: ${HASH_SECRET}
+  port: 8080
