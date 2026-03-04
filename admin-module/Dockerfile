@@ -1,5 +1,5 @@
 # ARM64 기반 t4g 인스턴스를 위해 멀티 아키텍처를 지원하는 이미지 사용
-FROM eclipse-temurin:17-jdk-alpine
+FROM amazoncorretto:17-alpine
 
 # 컨테이너 내부의 작업 디렉토리를 설정
 WORKDIR /app
