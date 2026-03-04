@@ -13,6 +13,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import team.sangbu3jo.apimodule.consultation.cache.dto.ConsultationContextCacheDto;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
+import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 
 @Service
@@ -22,6 +24,7 @@ public class ConsultationCacheService {
     private static final Duration TTL = Duration.ofMinutes(20);
 
     private final ConsultationRepository consultationRepository;
+    private final ConsultationMessageRepository consultationMessageRepository;
     private final CustomerQueryService customerQueryService;
     private final RecentConsultationQueryService recentConsultationQueryService;
     private final StringRedisTemplate stringRedisTemplate;
@@ -36,6 +39,11 @@ public class ConsultationCacheService {
 
         List<ConsultationContextCacheDto.RecentConsultationDto> recentConsultations =
                 recentConsultationQueryService.getRecentConsultations(customerId);
+
+        String initialMessage = consultationMessageRepository
+                .findFirstByConsultationIdOrderByMessageSeqAsc(consultationId)
+                .map(ConsultationMessage::getContent)
+                .orElse(null);
 
         ConsultationContextCacheDto.CurrentConsultationDto currentConsultation =
                 new ConsultationContextCacheDto.CurrentConsultationDto(
@@ -54,6 +62,7 @@ public class ConsultationCacheService {
                 customer,
                 recentConsultations,
                 currentConsultation,
+                initialMessage,
                 Instant.now()
         );
 
@@ -61,6 +70,20 @@ public class ConsultationCacheService {
         String value = toJson(cacheDto);
 
         stringRedisTemplate.opsForValue().set(key, value, TTL);
+    }
+
+    public ConsultationContextCacheDto getConsultationContext(Long consultationId) {
+        String value = stringRedisTemplate.opsForValue().get(buildKey(consultationId));
+
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+
+        try {
+            return objectMapper.readValue(value, ConsultationContextCacheDto.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to deserialize cache payload", e);
+        }
     }
 
     public void evict(Long consultationId) {

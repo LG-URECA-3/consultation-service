@@ -10,11 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
-import team.sangbu3jo.apimodule.consultation.dto.AssignResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.ConsultationDetailResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.ConsultationListResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
-import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationResponseDto;
+import team.sangbu3jo.apimodule.consultation.cache.dto.ConsultationContextCacheDto;
+import team.sangbu3jo.apimodule.consultation.dto.*;
 import team.sangbu3jo.apimodule.consultation.event.ConsultationCreatedEvent;
 import team.sangbu3jo.apimodule.support.error.ApiException;
 import team.sangbu3jo.apimodule.support.error.ErrorCode;
@@ -39,6 +36,7 @@ public class ConsultationService {
     private final ApplicationEventPublisher eventPublisher;
 
     private final ConsultationQueueService consultationQueueService;
+    private final ConsultationCacheService consultationCacheService;
 
     /**
      * 상담 접수 생성:
@@ -219,5 +217,70 @@ public class ConsultationService {
                 .summaryStatus(summaryStatus)
                 .embeddingStatus(null)
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public List<WaitingConsultationResponseDto> getWaitingConsultations(int limit) {
+        List<Long> waitingIds = consultationQueueService.getWaitingConsultationIds(limit);
+
+        if (waitingIds.isEmpty()) {
+            return List.of();
+        }
+
+        List<Consultation> consultations = consultationRepository.findAllByConsultationIdIn(waitingIds);
+
+        Map<Long, Consultation> consultationMap = consultations.stream()
+                .collect(java.util.stream.Collectors.toMap(Consultation::getConsultationId, c -> c));
+
+        return waitingIds.stream()
+                .map(consultationMap::get)
+                .filter(java.util.Objects::nonNull)
+                .filter(c -> c.getStatusCode() == ConsultationStatus.WAITING)
+                .map(c -> {
+                    ConsultationContextCacheDto context =
+                            consultationCacheService.getConsultationContext(c.getConsultationId());
+
+                    String customerName = null;
+                    String initialMessage = null;
+                    String channelCode = c.getChannelCode() != null ? c.getChannelCode().name() : null;
+                    String productLineCode = c.getProductLineCode() != null ? c.getProductLineCode().name() : null;
+                    String statusCode = c.getStatusCode() != null ? c.getStatusCode().name() : null;
+                    String priorityCode = c.getPriorityCode() != null ? c.getPriorityCode().name() : null;
+
+                    if (context != null) {
+                        if (context.customer() != null) {
+                            customerName = context.customer().name();
+                        }
+
+                        initialMessage = context.initialMessage();
+
+                        if (context.currentConsultation() != null) {
+                            channelCode = context.currentConsultation().channelCode();
+                            productLineCode = context.currentConsultation().productLineCode();
+                            statusCode = context.currentConsultation().statusCode();
+                            priorityCode = context.currentConsultation().priorityCode();
+                        }
+                    }
+
+                    return WaitingConsultationResponseDto.builder()
+                            .consultationId(c.getConsultationId())
+                            .customerId(c.getCustomerId())
+                            .customerName(customerName)
+                            .agentId(c.getAgentId())
+                            .channelCode(channelCode)
+                            .productLineCode(productLineCode)
+                            .statusCode(statusCode)
+                            .priorityCode(priorityCode)
+                            .initialMessage(initialMessage)
+                            .createdAt(c.getCreatedAt())
+                            .build();
+                })
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public WaitingQueueCountResponseDto getWaitingQueueCount() {
+        long count = consultationQueueService.getWaitingQueueSize();
+        return new WaitingQueueCountResponseDto(count);
     }
 }
