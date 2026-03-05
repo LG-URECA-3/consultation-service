@@ -2,10 +2,13 @@ spring:
   application:
     name: consultation-service
 
+  config:
+    import: 'aws-parameterstore:'
+
   datasource:
-    url: ${db.url}
-    username: ${db.user}
-    password: ${db.password}
+    url: ${db_url}
+    username: ${db_user}
+    password: ${db_password}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -18,15 +21,22 @@ spring:
 
   data:
     redis:
-      host: ${redis.host}
-      port: ${redis.port}
-      password: ${redis.password}
+      host: ${redis_host}
+      port: ${redis_port}
+      password: ${redis_password}
 
   elasticsearch:
-    uris: ${elasticsearch.uris}
+    uris: ${elasticsearch_uris}
 
 server:
-  port: ${server.port.admin}
+  port: ${server_port_admin}
+
+aws:
+  paramstore:
+    enabled: true
+    prefix: /config
+    name: consultation-service
+    profile-separator: /
 
 app:
   crypto:

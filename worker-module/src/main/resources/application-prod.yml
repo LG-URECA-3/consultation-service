@@ -2,10 +2,13 @@ spring:
   application:
     name: consultation-service
 
+  config:
+    import: 'aws-parameterstore:'
+
   datasource:
-    url: ${db.url}
-    username: ${db.user}
-    password: ${db.password}
+    url: ${db_url}
+    username: ${db_user}
+    password: ${db_password}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -17,16 +20,23 @@ spring:
         format-sql: true
 
   kafka:
-    bootstrap-servers: ${kafka.bootstrap-servers}
+    bootstrap-servers: ${kafka_bootstrap_servers}
     consumer:
-      group-id: ${kafka.consumer-group-id}
-      auto-offset-reset: ${kafka.auto-offset-reset}
+      group-id: ${kafka_consumer_group_id}
+      auto-offset-reset: ${kafka_auto_offset_reset}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 server:
-  port: ${server.port.worker}
+  port: ${server_port_worker}
+
+aws:
+  paramstore:
+    enabled: true
+    prefix: /config
+    name: consultation-service
+    profile-separator: /
 
 app:
   crypto:
