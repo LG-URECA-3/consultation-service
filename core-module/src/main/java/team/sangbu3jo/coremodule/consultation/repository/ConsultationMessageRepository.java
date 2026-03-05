@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ConsultationMessageRepository extends JpaRepository<ConsultationMessage, Long> {
 
@@ -17,4 +18,6 @@ public interface ConsultationMessageRepository extends JpaRepository<Consultatio
     int findMaxSeq(@Param("consultationId") Long consultationId);
 
     List<ConsultationMessage> findByConsultationIdOrderByMessageSeqAsc(Long consultationId);
+
+    Optional<ConsultationMessage> findFirstByConsultationIdOrderByMessageSeqAsc(Long consultationId);
 }

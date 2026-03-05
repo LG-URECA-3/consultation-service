@@ -9,7 +9,6 @@ import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
 @Getter
 @NoArgsConstructor
 public class CreateConsultationRequestDto {
-
     private Long customerId;
     private ChannelType channel;               // CALL/CHAT/...
     private ProductLineCode productLineCode;   // MOBILE/INTERNET/...

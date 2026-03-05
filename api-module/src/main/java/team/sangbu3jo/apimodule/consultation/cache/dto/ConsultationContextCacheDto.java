@@ -8,6 +8,7 @@ public record ConsultationContextCacheDto(
         CustomerDto customer,
         List<RecentConsultationDto> recentConsultations,
         CurrentConsultationDto currentConsultation,
+        String initialMessage,
         Instant warmedAt
 ) {
     public record CustomerDto(

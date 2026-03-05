@@ -99,3 +99,7 @@ tasks.register('testAuth', Test) {
 		includeTestsMatching '*AuthControllerTest'
 	}
 }
+
+tasks.withType(JavaCompile) {
+    options.compilerArgs += "-parameters"
+}

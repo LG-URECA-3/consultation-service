@@ -3,9 +3,9 @@ spring:
     name: consultation-service
 
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${db.url}
+    username: ${db.user}
+    password: ${db.password}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -17,19 +17,19 @@ spring:
         format-sql: true
 
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    bootstrap-servers: ${kafka.bootstrap-servers}
     consumer:
-      group-id: ${KAFKA_CONSUMER_GROUP_ID}
-      auto-offset-reset: ${KAFKA_AUTO_OFFSET_RESET}
+      group-id: ${kafka.consumer-group-id}
+      auto-offset-reset: ${kafka.auto-offset-reset}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 server:
-  port: ${SERVER_PORT_WORKER}
+  port: ${server.port.worker}
 
 app:
   crypto:
-    aes-secret: ${AES_SECRET}
-    hash-secret: ${HASH_SECRET}
+    aes-secret: ${aes_secret}
+    hash-secret: ${hash_secret}
 
