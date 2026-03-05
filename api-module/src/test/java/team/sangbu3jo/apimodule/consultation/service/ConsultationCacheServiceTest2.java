@@ -21,12 +21,14 @@ import team.sangbu3jo.coremodule.consultation.domain.Consultation;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 import team.sangbu3jo.coremodule.consultation.domain.Priority;
 import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 
 @ExtendWith(MockitoExtension.class)
 class ConsultationCacheServiceNewCustomerTest {
 
     @Mock ConsultationRepository consultationRepository;
+    @Mock ConsultationMessageRepository consultationMessageRepository;
     @Mock CustomerQueryService customerQueryService;
     @Mock RecentConsultationQueryService recentConsultationQueryService;
     @Mock StringRedisTemplate stringRedisTemplate;
@@ -45,6 +47,7 @@ class ConsultationCacheServiceNewCustomerTest {
           .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
         ConsultationCacheService cacheService = new ConsultationCacheService(
                 consultationRepository,
+                consultationMessageRepository,
                 customerQueryService,
                 recentConsultationQueryService,
                 stringRedisTemplate,
@@ -66,6 +69,8 @@ class ConsultationCacheServiceNewCustomerTest {
                 .build();
 
         when(consultationRepository.findById(consultationId)).thenReturn(Optional.of(consultation));
+        when(consultationMessageRepository.findFirstByConsultationIdOrderByMessageSeqAsc(consultationId))
+        .thenReturn(Optional.empty());
 
         // 신규 고객 기본 CustomerDto
         ConsultationContextCacheDto.CustomerDto defaultCustomer =

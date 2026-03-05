@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +30,8 @@ import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
 import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationResponseDto;
 import team.sangbu3jo.apimodule.consultation.dto.WaitingConsultationResponseDto;
 import team.sangbu3jo.apimodule.consultation.dto.WaitingQueueCountResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.WaitingQueueRemoveResponseDto;
+import team.sangbu3jo.apimodule.consultation.service.ConsultationQueueService;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
@@ -40,6 +43,9 @@ import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 public class ConsultationController {
 
     private final ConsultationService consultationService;
+
+    // 삭제 API 구현을 위해 추가
+    private final ConsultationQueueService consultationQueueService;
 
     @Operation(
             summary = "상담 생성",
@@ -155,26 +161,7 @@ public class ConsultationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
-                    description = "상담 배정 성공",
-                    content = @Content(
-                            mediaType = "application/json",
-                            examples = @ExampleObject(
-                                    name = "배정 성공",
-                                    value = """
-                                            {
-                                              "success": true,
-                                              "data": {
-                                                "consultationId": 11,
-                                                "status": "IN_PROGRESS",
-                                                "agentId": 1,
-                                                "startedAt": "2026-03-03T02:13:21Z",
-                                                "version": 0
-                                              },
-                                              "error": null
-                                            }
-                                            """
-                            )
-                    )
+                    description = "상담 배정 성공"
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401",
@@ -186,27 +173,7 @@ public class ConsultationController {
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "409",
-                    description = "이미 배정되었거나 WAITING 상태가 아님",
-                    content = @Content(
-                            mediaType = "application/json",
-                            examples = @ExampleObject(
-                                    name = "이미 배정됨",
-                                    value = """
-                                            {
-                                              "success": false,
-                                              "data": null,
-                                              "error": {
-                                                "code": "CONSULTATION_ALREADY_ASSIGNED",
-                                                "message": "이미 배정된 상담입니다.",
-                                                "details": {
-                                                  "currentStatus": "IN_PROGRESS",
-                                                  "agentId": 3
-                                                }
-                                              }
-                                            }
-                                            """
-                            )
-                    )
+                    description = "이미 배정되었거나 WAITING 상태가 아님"
             )
     })
     @PostMapping("/{consultationId}/assign")
@@ -236,22 +203,7 @@ public class ConsultationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
-                    description = "상담 완료 처리 성공",
-                    content = @Content(
-                            mediaType = "application/json",
-                            examples = @ExampleObject(
-                                    name = "상담 완료 처리 성공",
-                                    value = """
-                                            {
-                                              "success": true,
-                                              "data": {
-                                                "todayDoneCount": 3
-                                              },
-                                              "error": null
-                                            }
-                                            """
-                            )
-                    )
+                    description = "상담 완료 처리 성공"
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400",
@@ -287,47 +239,7 @@ public class ConsultationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
-                    description = "상담 목록 조회 성공",
-                    content = @Content(
-                            mediaType = "application/json",
-                            examples = @ExampleObject(
-                                    name = "상담 목록 조회 성공",
-                                    value = """
-                                            {
-                                              "success": true,
-                                              "data": [
-                                                {
-                                                  "consultationId": 15,
-                                                  "customerId": 101,
-                                                  "agentId": null,
-                                                  "channelCode": "CALL",
-                                                  "productLineCode": "MOBILE",
-                                                  "statusCode": "WAITING",
-                                                  "summaryText": null,
-                                                  "startedAt": null,
-                                                  "endedAt": null,
-                                                  "summaryStatus": "PENDING",
-                                                  "embeddingStatus": null
-                                                },
-                                                {
-                                                  "consultationId": 14,
-                                                  "customerId": 100,
-                                                  "agentId": 200,
-                                                  "channelCode": "CHAT",
-                                                  "productLineCode": "MOBILE",
-                                                  "statusCode": "DONE",
-                                                  "summaryText": "요금제 변경 문의 요약",
-                                                  "startedAt": "2026-03-03T00:54:57Z",
-                                                  "endedAt": "2026-03-03T00:54:57Z",
-                                                  "summaryStatus": "DONE",
-                                                  "embeddingStatus": null
-                                                }
-                                              ],
-                                              "error": null
-                                            }
-                                            """
-                            )
-                    )
+                    description = "상담 목록 조회 성공"
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401",
@@ -366,48 +278,7 @@ public class ConsultationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
-                    description = "상담 상세 조회 성공",
-                    content = @Content(
-                            mediaType = "application/json",
-                            examples = @ExampleObject(
-                                    name = "상담 상세 조회 성공",
-                                    value = """
-                                            {
-                                              "success": true,
-                                              "data": {
-                                                "consultationId": 14,
-                                                "customerId": 100,
-                                                "agentId": 200,
-                                                "channelCode": "CHAT",
-                                                "productLineCode": "MOBILE",
-                                                "statusCode": "DONE",
-                                                "startedAt": "2026-03-03T00:54:57Z",
-                                                "endedAt": "2026-03-03T00:54:57Z",
-                                                "summaryText": "요금제 변경 문의 요약",
-                                                "customerRequest": "요금제를 바꾸고 싶어요",
-                                                "agentAction": "가능한 요금제 안내",
-                                                "messages": [
-                                                  {
-                                                    "senderType": "CUSTOMER",
-                                                    "content": "요금제 변경 가능할까요?",
-                                                    "messageSeq": 1,
-                                                    "sentAt": "2026-03-03T00:54:57Z"
-                                                  },
-                                                  {
-                                                    "senderType": "AGENT",
-                                                    "content": "네, 가능합니다. 몇 가지 안내드릴게요.",
-                                                    "messageSeq": 2,
-                                                    "sentAt": "2026-03-03T00:54:57Z"
-                                                  }
-                                                ],
-                                                "summaryStatus": "DONE",
-                                                "embeddingStatus": null
-                                              },
-                                              "error": null
-                                            }
-                                            """
-                            )
-                    )
+                    description = "상담 상세 조회 성공"
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401",
@@ -436,26 +307,45 @@ public class ConsultationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
-                    description = "대기 상담 목록 조회 성공",
+                    description = "대기 상담 목록 조회 성공"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401",
+                    description = "인증 필요"
+            )
+    })
+    @GetMapping("/waiting")
+    public ApiResponse<List<WaitingConsultationResponseDto>> getWaitingConsultations(
+            @RequestParam(name = "limit", defaultValue = "20") int limit
+    ) {
+        return ApiResponse.ok(consultationService.getWaitingConsultations(limit));
+    }
+
+    @Operation(
+            summary = "대기열에서 상담 제거",
+            description = """
+                    실시간 대기 고객 명단에서 특정 상담(consultationId)을 제거합니다.
+                    - 상담 자체 삭제가 아니라 Redis 대기열에서만 제거합니다.
+                    - 이미 대기열에 없는 경우에도 removed=false로 응답합니다.
+                    """
+    )
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "대기열 제거 처리 성공",
                     content = @Content(
                             mediaType = "application/json",
                             examples = @ExampleObject(
-                                    name = "대기 상담 목록 조회 성공",
+                                    name = "대기열 제거 성공/실패 응답 예시",
                                     value = """
                                             {
                                               "success": true,
-                                              "data": [
-                                                {
-                                                  "consultationId": 15,
-                                                  "customerId": 101,
-                                                  "agentId": null,
-                                                  "channelCode": "CALL",
-                                                  "productLineCode": "MOBILE",
-                                                  "statusCode": "WAITING",
-                                                  "priorityCode": "MID",
-                                                  "createdAt": "2026-03-03T02:13:21Z"
-                                                }
-                                              ],
+                                              "data": {
+                                                "consultationId": 15,
+                                                "removed": true,
+                                                "waitingCount": 0
+                                              },
                                               "error": null
                                             }
                                             """
@@ -467,12 +357,23 @@ public class ConsultationController {
                     description = "인증 필요"
             )
     })
-    @GetMapping("/waiting")
-    public ApiResponse<List<WaitingConsultationResponseDto>> getWaitingConsultations(
-            @Parameter(description = "최대 조회 개수", example = "20")
-            @RequestParam(defaultValue = "20") int limit
+    @DeleteMapping("/waiting/{consultationId}")
+    public ApiResponse<WaitingQueueRemoveResponseDto> removeWaitingConsultation(
+            @PathVariable(name = "consultationId") Long consultationId
     ) {
-        return ApiResponse.ok(consultationService.getWaitingConsultations(limit));
+        // 기존에 대기열에 있었는지 확인 (이미 없으면 removed=false)
+        boolean existed = consultationQueueService.isWaiting(consultationId);
+
+        // 대기열에서 제거
+        consultationQueueService.removeWaitingConsultation(consultationId);
+
+        long waitingCount = consultationQueueService.getWaitingQueueSize();
+
+        return ApiResponse.ok(new WaitingQueueRemoveResponseDto(
+                consultationId,
+                existed,
+                waitingCount
+        ));
     }
 
     @Operation(
