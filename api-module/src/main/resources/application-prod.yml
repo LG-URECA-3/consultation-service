@@ -8,9 +8,9 @@ spring:
   #     password: ${BASIC_AUTH_PASSWORD}
 
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${db.url}
+    username: ${db.user}
+    password: ${db.password}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -27,29 +27,30 @@ spring:
 
   data:
     redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT}
+      host: ${redis.host}
+      port: ${redis.port}
+      password: ${redis.password}
 
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    bootstrap-servers: ${kafka.bootstrap-servers}
     consumer:
-      group-id: ${KAFKA_CONSUMER_GROUP_ID}
-      auto-offset-reset: ${KAFKA_AUTO_OFFSET_RESET}
+      group-id: ${kafka.consumer-group-id}
+      auto-offset-reset: ${kafka.auto-offset-reset}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 server:
-  port: ${SERVER_PORT_API}
+  port: ${server.port.api}
 
 app:
   auth:
-    google-client-id: ${GOOGLE_CLIENT_ID}
+    google-client-id: ${google_client_id}
     jwt:
-      secret: ${JWT_SECRET}
+      secret: ${jwt_secret}
       access-token-exp-minutes: 60
       refresh-token-exp-days: 14
   crypto:
-    aes-secret: ${AES_SECRET}
-    hash-secret: ${HASH_SECRET}
+    aes-secret: ${aes_secret}
+    hash-secret: ${hash_secret}
 
