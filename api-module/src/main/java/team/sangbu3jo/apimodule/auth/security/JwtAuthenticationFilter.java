@@ -18,8 +18,10 @@ import java.util.Arrays;
 import java.util.List;
 
 import static team.sangbu3jo.apimodule.auth.security.SecurityConstants.AUTH_WHITELIST;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
@@ -33,6 +35,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
 
+        log.info("Checking filter for URI: {}", uri); // 임시 로그
+        
         // AUTH_WHITELIST 배열을 순회하면서, 현재 요청 URI가 패턴에 맞는지 검사합니다.
         // 하나라도 일치하면 true를 반환하여 필터를 건너뜁니다.
         return Arrays.stream(AUTH_WHITELIST)

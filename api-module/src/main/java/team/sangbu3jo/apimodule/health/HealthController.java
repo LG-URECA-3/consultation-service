@@ -26,7 +26,6 @@ import team.sangbu3jo.apimodule.support.api.ApiResponse;
 @RestController
 @RequiredArgsConstructor
 @Tag(name = "Health", description = "헬스 체크 API")
-@RequestMapping("/health")
 public class HealthController {
 
     private static final String STATUS_UP = "UP";
@@ -37,7 +36,7 @@ public class HealthController {
     private final KafkaAdmin kafkaAdmin;
 
     @Operation(summary = "API 모듈 헬스 체크", description = "Redis, MySQL, Kafka 연결 상태를 확인합니다.")
-    @GetMapping
+    @GetMapping("/health")
     public ApiResponse<HealthCheckResponse> health() {
         Map<String, String> components = new LinkedHashMap<>();
 
