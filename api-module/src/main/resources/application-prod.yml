@@ -45,8 +45,6 @@ spring:
 
 server:
   port: ${server_port_api}
-  servlet:
-    context-path: /api
 
 aws:
   paramstore:
