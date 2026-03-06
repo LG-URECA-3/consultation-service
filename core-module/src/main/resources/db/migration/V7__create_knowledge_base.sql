@@ -1,8 +1,7 @@
 -- Flyway migration: knowledge_base (no dependencies)
 CREATE TABLE `knowledge_base` (
   `kb_id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `es_doc_id` varchar(55),
-  `product_line_code` varchar(255),
+  `category` varchar(255) COMMENT '요금제, 결제, 해지 등',
   `request` text,
   `answer` text,
   `hit_count` bigint DEFAULT 0,
