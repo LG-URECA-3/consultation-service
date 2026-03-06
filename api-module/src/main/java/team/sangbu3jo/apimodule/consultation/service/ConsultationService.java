@@ -131,7 +131,7 @@ public class ConsultationService {
             );
         }
 
-        // ✅ assign 성공했으니 대기열에서 제거 (표시용 데이터 정리)
+        // assign 성공했으니 대기열에서 제거 (표시용 데이터 정리)
         try {
             consultationQueueService.removeWaitingConsultation(consultationId);
             consultationCacheService.evict(consultationId);
