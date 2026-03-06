@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,12 @@ public class ConsultationQueueService {
 
         // 이미 존재하던 consultationId면 ZSET 특성상 score만 갱신될 수 있음
         log.info("Consultation already exists in waiting queue or score updated. consultationId={}", consultationId);
+    }
+
+    public void enqueueWaitingConsultation(Long consultationId, Instant createdAt) {
+        if (consultationId == null) throw new IllegalArgumentException("consultationId must not be null");
+        double score = (createdAt != null ? createdAt.toEpochMilli() : Instant.now().toEpochMilli());
+        stringRedisTemplate.opsForZSet().add(WAITING_QUEUE_KEY, String.valueOf(consultationId), score);
     }
 
     /**
@@ -121,5 +128,16 @@ public class ConsultationQueueService {
                 .score(WAITING_QUEUE_KEY, String.valueOf(consultationId));
 
         return score != null;
+    }
+
+
+    public Long popOldestWaitingConsultationId() {
+        ZSetOperations.TypedTuple<String> tuple =
+                stringRedisTemplate.opsForZSet().popMin(WAITING_QUEUE_KEY);
+
+        if (tuple == null || tuple.getValue() == null) {
+            return null;
+        }
+        return Long.valueOf(tuple.getValue());
     }
 }

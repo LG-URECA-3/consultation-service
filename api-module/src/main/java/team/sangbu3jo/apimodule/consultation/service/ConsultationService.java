@@ -311,4 +311,40 @@ public class ConsultationService {
         // 완료 전환이 성공한 경우에만 오늘 카운트 증가
         return dailyDoneCounterService.incrementToday();
     }
+
+    @Transactional
+    public AssignResponseDto matchOldest(Long agentId) {
+        int maxTries = 20;
+
+        for (int i = 0; i < maxTries; i++) {
+            Long consultationId = consultationQueueService.popOldestWaitingConsultationId();
+            if (consultationId == null) {
+                throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION); // 너희 코드에 맞는 에러로
+            }
+
+            Instant now = Instant.now();
+            int updated = consultationRepository.assignIfWaiting(
+                    consultationId,
+                    agentId,
+                    now,
+                    ConsultationStatus.WAITING,
+                    ConsultationStatus.IN_PROGRESS
+            );
+
+            if (updated == 1) {
+                // 성공
+                Consultation c = consultationRepository.findById(consultationId)
+                        .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+                return AssignResponseDto.from(c);
+            }
+
+            // 실패: 이미 상태 변경/없는 상담 등
+            // 큐에서 pop 했으니 여기서 "재삽입 여부" 결정
+            // 보통은 재삽입하지 않는 게 맞음(이미 WAITING이 아니었을 가능성이 큼)
+
+            log.info("matchOldest skipped. consultationId={}, reason=assignIfWaiting updated=0", consultationId);
+        }
+
+        throw new ApiException(ErrorCode.NO_ASSIGNABLE_CONSULTATION);
+    }
 }

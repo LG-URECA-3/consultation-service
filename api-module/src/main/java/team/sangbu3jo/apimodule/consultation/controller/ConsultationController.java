@@ -406,4 +406,10 @@ public class ConsultationController {
     public ApiResponse<WaitingQueueCountResponseDto> getWaitingQueueCount() {
         return ApiResponse.ok(consultationService.getWaitingQueueCount());
     }
+
+    @PostMapping("/match/oldest")
+    public ApiResponse<AssignResponseDto> matchOldest() {
+        Long agentId = SecurityUtils.currentUserId(); // JWT
+        return ApiResponse.ok(consultationService.matchOldest(agentId));
+    }
 }
