@@ -3,7 +3,6 @@ package team.sangbu3jo.apimodule.support.error;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
@@ -23,7 +22,8 @@ public enum ErrorCode {
     AUTH_INVALID_ACCESS_TOKEN(401, "AUTH_004", "유효하지 않은 Access Token입니다."),
     AUTH_EXPIRED_ACCESS_TOKEN(401, "AUTH_005", "Access Token이 만료되었습니다."),
     AUTH_INVALID_REFRESH_TOKEN(401, "AUTH_006", "유효하지 않은 Refresh Token입니다."),
-    AUTH_EXPIRED_REFRESH_TOKEN(401, "AUTH_007", "Refresh Token이 만료되었습니다.");
+    AUTH_EXPIRED_REFRESH_TOKEN(401, "AUTH_007", "Refresh Token이 만료되었습니다."),
+    AUTH_UNAUTHORIZED(401, "AUTH_007", "인증이 필요합니다.");
 
     private final int httpStatus;
     private final String code;
