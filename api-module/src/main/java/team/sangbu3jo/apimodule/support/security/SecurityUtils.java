@@ -13,12 +13,12 @@ public final class SecurityUtils {
     public static Long currentUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth.getPrincipal() == null || !auth.isAuthenticated()) {
-            throw new ApiException(ErrorCode.AUTH_UNAUTHORIZED); // 너희 에러코드에 맞게
+            throw new ApiException(ErrorCode.AUTH_UNAUTHORIZED);
         }
 
         Object principal = auth.getPrincipal();
 
-        // ✅ 여기 추가 (핵심)
+        // 여기 추가
         if (principal instanceof AuthUser au) {
             return au.getUserId(); // AuthUser가 record면 userId(), class면 getUserId()
         }
