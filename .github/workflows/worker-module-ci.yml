@@ -1,11 +1,11 @@
 name: Worker Module CI & ECR Deploy
 
 on:
-  # push:
-  #   branches: [ main ]
-  #   paths:
-  #     - 'worker-module/**'
-  #     - '.github/workflows/worker-module-ci.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'worker-module/**'
+      - '.github/workflows/worker-module-ci.yml'
   workflow_dispatch:
 
 jobs:

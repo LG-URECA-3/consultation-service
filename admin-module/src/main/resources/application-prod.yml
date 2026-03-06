@@ -30,6 +30,8 @@ spring:
 
 server:
   port: ${server_port_admin}
+  servlet:
+    context-path: /admin
 
 aws:
   paramstore:

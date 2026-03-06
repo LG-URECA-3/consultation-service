@@ -1,11 +1,11 @@
 name: Admin Module CI & ECR Deploy
 
 on:
-  # push:
-  #   branches: [ main ]
-  #   paths:
-  #     - 'admin-module/**'
-  #     - '.github/workflows/admin-module-ci.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'admin-module/**'
+      - '.github/workflows/admin-module-ci.yml'
   workflow_dispatch:
 
 jobs:

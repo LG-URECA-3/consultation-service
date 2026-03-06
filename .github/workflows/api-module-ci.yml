@@ -1,11 +1,11 @@
 name: API Module CI & ECR Deploy
 
 on:
-  # push:
-  #   branches: [ main ]
-  #   paths:
-  #     - 'api-module/**'
-  #     - '.github/workflows/api-module-ci.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'api-module/**'
+      - '.github/workflows/api-module-ci.yml'
   workflow_dispatch:
 
 jobs:
