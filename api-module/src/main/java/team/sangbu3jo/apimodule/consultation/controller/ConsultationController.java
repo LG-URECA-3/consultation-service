@@ -34,6 +34,7 @@ import team.sangbu3jo.apimodule.consultation.dto.WaitingQueueRemoveResponseDto;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationQueueService;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
+import team.sangbu3jo.apimodule.support.security.SecurityUtils;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 
 @Tag(name = "Consultation", description = "상담 관리 API")
@@ -179,15 +180,10 @@ public class ConsultationController {
     @PostMapping("/{consultationId}/assign")
     public ApiResponse<AssignResponseDto> assign(
             @Parameter(description = "배정할 상담 ID", example = "11")
-            @PathVariable("consultationId") Long consultationId,
-
-            @Parameter(
-                    description = "테스트용 상담사 ID 헤더. 현재 임시 구현에서 사용",
-                    example = "1"
-            )
-            @RequestHeader(name = "X-USER-ID") Long userId
+            @PathVariable("consultationId") Long consultationId
     ) {
-        return ApiResponse.ok(consultationService.assign(consultationId, userId));
+        Long loginUserId = SecurityUtils.currentUserId();
+        return ApiResponse.ok(consultationService.assign(consultationId, loginUserId));
     }
 
     @Operation(
