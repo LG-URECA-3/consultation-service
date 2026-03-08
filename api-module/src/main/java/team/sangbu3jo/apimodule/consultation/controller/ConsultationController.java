@@ -15,15 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import team.sangbu3jo.apimodule.consultation.controller.docs.ConsultationApiDocs;
-import team.sangbu3jo.apimodule.consultation.dto.AssignResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.CompleteConsultationResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.ConsultationDetailResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.ConsultationListResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
-import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.WaitingConsultationResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.WaitingQueueCountResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.WaitingQueueRemoveResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.*;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationQueueService;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
@@ -120,8 +112,8 @@ public class ConsultationController implements ConsultationApiDocs {
 
     @Override
     @PostMapping("/match/oldest")
-    public ApiResponse<AssignResponseDto> matchOldest() {
-        Long agentId = SecurityUtils.currentUserId();
+    public ApiResponse<MatchOldestResponseDto> matchOldest() {
+        Long agentId = SecurityUtils.currentUserId(); // JWT
         return ApiResponse.ok(consultationService.matchOldest(agentId));
     }
 }

@@ -10,15 +10,7 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import team.sangbu3jo.apimodule.consultation.dto.AssignResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.CompleteConsultationResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.ConsultationDetailResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.ConsultationListResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationRequestDto;
-import team.sangbu3jo.apimodule.consultation.dto.CreateConsultationResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.WaitingConsultationResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.WaitingQueueCountResponseDto;
-import team.sangbu3jo.apimodule.consultation.dto.WaitingQueueRemoveResponseDto;
+import team.sangbu3jo.apimodule.consultation.dto.*;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 
@@ -142,5 +134,5 @@ public interface ConsultationApiDocs {
 
     @Operation(summary = "가장 오래 기다린 상담 자동 매칭")
     @SecurityRequirement(name = "bearerAuth")
-    ApiResponse<AssignResponseDto> matchOldest();
+    ApiResponse<MatchOldestResponseDto> matchOldest();
 }

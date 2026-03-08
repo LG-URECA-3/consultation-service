@@ -345,39 +345,41 @@ public class ConsultationService {
         return dailyDoneCounterService.incrementToday();
     }
 
-    @Transactional
-    public AssignResponseDto matchOldest(Long agentId) {
-        int maxTries = 20;
+    @Transactional(readOnly = true)
+    public MatchOldestResponseDto matchOldest(Long agentId) {
+        // 1) 가장 오래된 대기 상담 ID 조회(큐에서 제거 X)
+        Long consultationId = consultationQueueService.getOldestWaitingConsultation();
 
-        for (int i = 0; i < maxTries; i++) {
-            Long consultationId = consultationQueueService.popOldestWaitingConsultationId();
-            if (consultationId == null) {
-                throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION); // 너희 코드에 맞는 에러로
-            }
-
-            Instant now = Instant.now();
-            int updated = consultationRepository.assignIfWaiting(
-                    consultationId,
-                    agentId,
-                    now,
-                    ConsultationStatus.WAITING,
-                    ConsultationStatus.IN_PROGRESS
-            );
-
-            if (updated == 1) {
-                // 성공
-                Consultation c = consultationRepository.findById(consultationId)
-                        .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
-                return AssignResponseDto.from(c);
-            }
-
-            // 실패: 이미 상태 변경/없는 상담 등
-            // 큐에서 pop 했으니 여기서 "재삽입 여부" 결정
-            // 보통은 재삽입하지 않는 게 맞음(이미 WAITING이 아니었을 가능성이 큼)
-
-            log.info("matchOldest skipped. consultationId={}, reason=assignIfWaiting updated=0", consultationId);
+        if (consultationId == null) {
+            throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION); // 너희가 추가한 코드로
         }
 
-        throw new ApiException(ErrorCode.NO_ASSIGNABLE_CONSULTATION);
+        // 2) DB에서 상담 조회
+        Consultation c = consultationRepository.findById(consultationId)
+                .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+
+        // 3) DB 상태가 WAITING 아니면(정합성 깨짐) -> 큐 정리 후 "없음" 처리(옵션1에선 단순하게)
+        if (c.getStatusCode() != ConsultationStatus.WAITING) {
+            try { consultationQueueService.removeWaitingConsultation(consultationId); } catch (Exception ignored) {}
+            throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION);
+        }
+
+        // 4) 팝업에 보여줄 데이터 만들기
+        // 캐시가 없으면 null 나오는 걸 싫어하니까 getOrLoad로 DB fallback + 캐시 재적재
+        ConsultationContextCacheDto ctx = consultationCacheService.getOrLoad(consultationId);
+
+        String customerName = (ctx != null && ctx.customer() != null) ? ctx.customer().name() : null;
+        String initialMessage = (ctx != null) ? ctx.initialMessage() : null;
+
+        // 5) 확장 가능한 meta (필요한 것만 기본으로 넣어두고, 나중에 추가)
+        Map<String, Object> meta = Map.of(
+                "channelCode", c.getChannelCode() != null ? c.getChannelCode().name() : null,
+                "productLineCode", c.getProductLineCode() != null ? c.getProductLineCode().name() : null,
+                "priorityCode", c.getPriorityCode() != null ? c.getPriorityCode().name() : null,
+                "createdAt", c.getCreatedAt(),
+                "issueTypeId", c.getIssueTypeId()
+        );
+
+        return MatchOldestResponseDto.of(consultationId, customerName, initialMessage, meta);
     }
 }
