@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: consultation-service
+  cloud:
+    aws:
+      parameterstore:
+        enabled: true
+        prefix: /consultation
+        name: consultation-service
+        profile-separator: /
+

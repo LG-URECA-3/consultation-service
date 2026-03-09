@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: consultation-service
+
+  # security:
+  #   user:
+  #     name: ${BASIC_AUTH_USERNAME}
+  #     password: ${BASIC_AUTH_PASSWORD}
+
+  datasource:
+    url: ${db.url}
+    username: ${db.user}
+    password: ${db.password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        format-sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${redis.host}
+      port: ${redis.port}
+      password: ${redis.password}
+
+  kafka:
+    bootstrap-servers: ${kafka.bootstrap-servers}
+    consumer:
+      group-id: ${kafka.consumer-group-id}
+      auto-offset-reset: ${kafka.auto-offset-reset}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+server:
+  port: ${server.port.api}
+
+app:
+  auth:
+    google-client-id: ${google_client_id}
+    jwt:
+      secret: ${jwt_secret}
+      access-token-exp-minutes: 60
+      refresh-token-exp-days: 14
+  crypto:
+    aes-secret: ${aes_secret}
+    hash-secret: ${hash_secret}
+

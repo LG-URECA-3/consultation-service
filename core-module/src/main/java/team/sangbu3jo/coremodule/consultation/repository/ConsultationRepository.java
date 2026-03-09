@@ -6,6 +6,7 @@ import team.sangbu3jo.coremodule.consultation.domain.Consultation;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 
 import java.time.Instant;
+import java.util.List;
 
 public interface ConsultationRepository extends JpaRepository<Consultation, Long> {
 
@@ -23,4 +24,39 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                         @Param("now") Instant now,
                         @Param("waiting") ConsultationStatus waiting,
                         @Param("inProgress") ConsultationStatus inProgress);
+    
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        update Consultation c
+           set c.statusCode = :done,
+               c.endedAt = :now
+         where c.consultationId = :consultationId
+           and c.statusCode = :inProgress
+    """)
+    int completeIfInProgress(@Param("consultationId") Long consultationId,
+                             @Param("now") Instant now,
+                             @Param("inProgress") ConsultationStatus inProgress,
+                             @Param("done") ConsultationStatus done);
+    
+     // API-113 상담 목록 조회
+     // startedAt 기준 필터
+    @Query("""
+        select c
+          from Consultation c
+         where (:customerId is null or c.customerId = :customerId)
+           and (:agentId is null or c.agentId = :agentId)
+           and (:status is null or c.statusCode = :status)
+           and (:start is null or c.startedAt >= :start)
+           and (:end is null or c.startedAt <= :end)
+         order by c.consultationId desc
+    """)
+    List<Consultation> search(@Param("customerId") Long customerId,
+                              @Param("agentId") Long agentId,
+                              @Param("status") ConsultationStatus status,
+                              @Param("start") Instant start,
+                              @Param("end") Instant end);
+
+    List<Consultation> findTop5ByCustomerIdOrderByEndedAtDescConsultationIdDesc(Long customerId);
+
+    List<Consultation> findAllByConsultationIdIn(java.util.Collection<Long> consultationIds);
 }

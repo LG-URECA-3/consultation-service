@@ -4,36 +4,54 @@ spring:
 
   security:
     user:
-      name: your_basic_auth_username
-      password: your_basic_auth_password
+      name: ${BASIC_AUTH_USERNAME}
+      password: ${BASIC_AUTH_PASSWORD}
 
   datasource:
-    url: jdbc:mysql://localhost:3306/consultation_db
-    username: root
-    password: 12345678
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: ${DB_DRIVER}
 
   jpa:
     hibernate:
-      ddl-auto: none # Flyway로 데이터베이스 스키마 관리
+      ddl-auto: none
     show-sql: true
     properties:
       hibernate:
         format-sql: true
 
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
   data:
     redis:
-      host: localhost
-      port: 6379
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     consumer:
-      group-id: consultation-group
-      auto-offset-reset: earliest
+      group-id: ${KAFKA_CONSUMER_GROUP_ID}
+      auto-offset-reset: ${KAFKA_AUTO_OFFSET_RESET}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
+  cloud:
+    aws:
+      parameter-store:
+        enabled: false
+
 server:
-  port: 8081
+  port: ${SERVER_PORT_API}
+
+app:
+  auth:
+    google-client-id: ${GOOGLE_CLIENT_ID}
+    jwt:
+      secret: ${JWT_SECRET}
+      access-token-exp-minutes: 60
+      refresh-token-exp-days: 14
+

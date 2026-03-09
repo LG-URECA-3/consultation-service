@@ -31,6 +31,11 @@ gemini:
     url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
     key: "AIzaSyBdziCqIoXwwEuTpSURAUqgWRXwDWPsJrg"
 
+  cloud:
+    aws:
+      parameter-store:
+        enabled: false
+
 server:
   port: 8083
 
