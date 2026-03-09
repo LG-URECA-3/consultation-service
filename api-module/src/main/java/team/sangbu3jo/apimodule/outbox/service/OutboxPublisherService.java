@@ -5,13 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import team.sangbu3jo.apimodule.kafka.service.KafkaProducerService;
 import team.sangbu3jo.coremodule.outbox.domain.OutboxEvent;
 import team.sangbu3jo.coremodule.outbox.domain.OutboxStatus;
 import team.sangbu3jo.coremodule.outbox.repository.OutboxEventRepository;
-import team.sangbu3jo.apimodule.kafka.service.KafkaProducerService;
 
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Service
@@ -23,6 +22,7 @@ public class OutboxPublisherService {
     private final OutboxEventRepository outboxEventRepository;
     private final KafkaProducerService kafkaProducerService;
     private final OutboxTopicResolver outboxTopicResolver;
+    private final OutboxStatusService outboxStatusService;
 
     @Transactional(readOnly = true)
     public List<OutboxEvent> findPendingEvents() {
@@ -47,44 +47,22 @@ public class OutboxPublisherService {
         String payload = event.getPayload();
 
         try {
-            CompletableFuture<SendResult<String, String>> future =
-                    kafkaProducerService.send(topic, key, payload);
+            SendResult<String, String> result =
+                    kafkaProducerService.send(topic, key, payload).get();
 
-            future.whenComplete((result, ex) -> {
-                if (ex == null) {
-                    markPublished(event.getOutboxId());
-                    log.info("Outbox 발행 성공 outboxId={}, topic={}, partition={}, offset={}",
-                            event.getOutboxId(),
-                            result.getRecordMetadata().topic(),
-                            result.getRecordMetadata().partition(),
-                            result.getRecordMetadata().offset());
-                } else {
-                    markFailed(event.getOutboxId(), ex.getMessage());
-                    log.error("Outbox 발행 실패 outboxId={}, error={}",
-                            event.getOutboxId(), ex.getMessage(), ex);
-                }
-            });
+            outboxStatusService.markPublished(event.getOutboxId());
+
+            log.info("Outbox 발행 성공 outboxId={}, topic={}, partition={}, offset={}",
+                    event.getOutboxId(),
+                    result.getRecordMetadata().topic(),
+                    result.getRecordMetadata().partition(),
+                    result.getRecordMetadata().offset());
 
         } catch (Exception e) {
-            markFailed(event.getOutboxId(), e.getMessage());
-            log.error("Outbox 발행 예외 outboxId={}, error={}",
+            outboxStatusService.markFailed(event.getOutboxId(), e.getMessage(), MAX_RETRY_COUNT);
+
+            log.error("Outbox 발행 실패 outboxId={}, error={}",
                     event.getOutboxId(), e.getMessage(), e);
         }
-    }
-
-    @Transactional
-    public void markPublished(Long outboxId) {
-        OutboxEvent outboxEvent = outboxEventRepository.findById(outboxId)
-                .orElseThrow(() -> new IllegalArgumentException("Outbox event not found. outboxId=" + outboxId));
-
-        outboxEvent.markPublished();
-    }
-
-    @Transactional
-    public void markFailed(Long outboxId, String errorMessage) {
-        OutboxEvent outboxEvent = outboxEventRepository.findById(outboxId)
-                .orElseThrow(() -> new IllegalArgumentException("Outbox event not found. outboxId=" + outboxId));
-
-        outboxEvent.markPublishFailed(errorMessage, MAX_RETRY_COUNT);
     }
 }

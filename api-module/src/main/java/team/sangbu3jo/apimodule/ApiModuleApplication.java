@@ -8,10 +8,17 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableScheduling
 @SpringBootApplication(scanBasePackages = {
-    "team.sangbu3jo" // core-module까지 포함
+        "team.sangbu3jo.apimodule",   // 👈 1. API 모듈 스캔
+        "team.sangbu3jo.coremodule"   // 👈 2. Core 모듈 스캔
 })
-@EnableJpaRepositories(basePackages = "team.sangbu3jo")
-@EntityScan(basePackages = "team.sangbu3jo")
+@EnableJpaRepositories(basePackages = {
+        "team.sangbu3jo.apimodule",
+        "team.sangbu3jo.coremodule"
+})
+@EntityScan(basePackages = {
+        "team.sangbu3jo.apimodule",
+        "team.sangbu3jo.coremodule"
+})
 public class ApiModuleApplication {
   public static void main(String[] args) {
     SpringApplication.run(ApiModuleApplication.class, args);
