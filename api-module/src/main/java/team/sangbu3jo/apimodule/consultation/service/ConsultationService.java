@@ -131,9 +131,10 @@ public class ConsultationService {
             );
         }
 
-        // ✅ assign 성공했으니 대기열에서 제거 (표시용 데이터 정리)
+        // assign 성공했으니 대기열에서 제거 (표시용 데이터 정리)
         try {
             consultationQueueService.removeWaitingConsultation(consultationId);
+            consultationCacheService.evict(consultationId);
         } catch (Exception e) {
             log.error("Failed to remove waiting consultation from queue. consultationId={}", consultationId, e);
         }
@@ -237,35 +238,66 @@ public class ConsultationService {
         return waitingIds.stream()
                 .map(consultationMap::get)
                 .filter(java.util.Objects::nonNull)
-                .filter(c -> c.getStatusCode() == ConsultationStatus.WAITING)
                 .map(c -> {
-                    ConsultationContextCacheDto context =
-                            consultationCacheService.getConsultationContext(c.getConsultationId());
+                    Long cid = c.getConsultationId();
 
-                    String customerName = null;
-                    String initialMessage = null;
+                    // 1) 큐에 있지만 DB상 WAITING이 아니면 큐 정리 + 제외
+                    if (c.getStatusCode() != ConsultationStatus.WAITING) {
+                        try {
+                            consultationQueueService.removeWaitingConsultation(cid);
+                            log.info("Removed from waiting queue because DB status is not WAITING. consultationId={}, status={}",
+                                    cid, c.getStatusCode());
+                        } catch (Exception e) {
+                            log.warn("Failed to remove from waiting queue (ignored). consultationId={}", cid, e);
+                        }
+                        return null;
+                    }
+
+                    // 2) 캐시 조회
+                    ConsultationContextCacheDto context = null;
+                    try {
+                        context = consultationCacheService.getConsultationContext(cid);
+                    } catch (Exception e) {
+                        log.warn("Cache read/deserialize failed. consultationId={}", cid, e);
+                    }
+
+                    // 3) 캐시 없으면: DB 기준으로 판단
+                    if (context == null) {
+                        // DB row 존재 + WAITING이면 => 캐시 warm-up 시도 후 다시 조회
+                        try {
+                            consultationCacheService.warmUpConsultationContext(cid, c.getCustomerId());
+                            context = consultationCacheService.getConsultationContext(cid);
+                        } catch (Exception e) {
+                            // warm-up 실패는 큐 제거 사유가 아님 (대기열은 유지)
+                            log.warn("Cache warm-up failed (keep waiting queue). consultationId={}, customerId={}",
+                                    cid, c.getCustomerId(), e);
+                            return null; // null 필드 내려주기 싫으면 제외
+                        }
+
+                        // warm-up 후에도 없으면(이상 케이스): 큐는 유지하되 응답에서는 제외
+                        if (context == null) {
+                            log.warn("Cache still missing after warm-up (keep waiting queue). consultationId={}", cid);
+                            return null;
+                        }
+                    }
+
+                    // 4) DTO 구성
+                    String customerName = (context.customer() != null) ? context.customer().name() : null;
+
                     String channelCode = c.getChannelCode() != null ? c.getChannelCode().name() : null;
                     String productLineCode = c.getProductLineCode() != null ? c.getProductLineCode().name() : null;
                     String statusCode = c.getStatusCode() != null ? c.getStatusCode().name() : null;
                     String priorityCode = c.getPriorityCode() != null ? c.getPriorityCode().name() : null;
 
-                    if (context != null) {
-                        if (context.customer() != null) {
-                            customerName = context.customer().name();
-                        }
-
-                        initialMessage = context.initialMessage();
-
-                        if (context.currentConsultation() != null) {
-                            channelCode = context.currentConsultation().channelCode();
-                            productLineCode = context.currentConsultation().productLineCode();
-                            statusCode = context.currentConsultation().statusCode();
-                            priorityCode = context.currentConsultation().priorityCode();
-                        }
+                    if (context.currentConsultation() != null) {
+                        channelCode = context.currentConsultation().channelCode();
+                        productLineCode = context.currentConsultation().productLineCode();
+                        statusCode = context.currentConsultation().statusCode();
+                        priorityCode = context.currentConsultation().priorityCode();
                     }
 
                     return WaitingConsultationResponseDto.builder()
-                            .consultationId(c.getConsultationId())
+                            .consultationId(cid)
                             .customerId(c.getCustomerId())
                             .customerName(customerName)
                             .agentId(c.getAgentId())
@@ -273,10 +305,11 @@ public class ConsultationService {
                             .productLineCode(productLineCode)
                             .statusCode(statusCode)
                             .priorityCode(priorityCode)
-                            .initialMessage(initialMessage)
+                            .initialMessage(context.initialMessage())
                             .createdAt(c.getCreatedAt())
                             .build();
                 })
+                .filter(java.util.Objects::nonNull)
                 .toList();
     }
 
@@ -310,5 +343,43 @@ public class ConsultationService {
 
         // 완료 전환이 성공한 경우에만 오늘 카운트 증가
         return dailyDoneCounterService.incrementToday();
+    }
+
+    @Transactional(readOnly = true)
+    public MatchOldestResponseDto matchOldest(Long agentId) {
+        // 1) 가장 오래된 대기 상담 ID 조회(큐에서 제거 X)
+        Long consultationId = consultationQueueService.getOldestWaitingConsultation();
+
+        if (consultationId == null) {
+            throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION); // 너희가 추가한 코드로
+        }
+
+        // 2) DB에서 상담 조회
+        Consultation c = consultationRepository.findById(consultationId)
+                .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+
+        // 3) DB 상태가 WAITING 아니면(정합성 깨짐) -> 큐 정리 후 "없음" 처리(옵션1에선 단순하게)
+        if (c.getStatusCode() != ConsultationStatus.WAITING) {
+            try { consultationQueueService.removeWaitingConsultation(consultationId); } catch (Exception ignored) {}
+            throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION);
+        }
+
+        // 4) 팝업에 보여줄 데이터 만들기
+        // 캐시가 없으면 null 나오는 걸 싫어하니까 getOrLoad로 DB fallback + 캐시 재적재
+        ConsultationContextCacheDto ctx = consultationCacheService.getOrLoad(consultationId);
+
+        String customerName = (ctx != null && ctx.customer() != null) ? ctx.customer().name() : null;
+        String initialMessage = (ctx != null) ? ctx.initialMessage() : null;
+
+        // 5) 확장 가능한 meta (필요한 것만 기본으로 넣어두고, 나중에 추가)
+        Map<String, Object> meta = Map.of(
+                "channelCode", c.getChannelCode() != null ? c.getChannelCode().name() : null,
+                "productLineCode", c.getProductLineCode() != null ? c.getProductLineCode().name() : null,
+                "priorityCode", c.getPriorityCode() != null ? c.getPriorityCode().name() : null,
+                "createdAt", c.getCreatedAt(),
+                "issueTypeId", c.getIssueTypeId()
+        );
+
+        return MatchOldestResponseDto.of(consultationId, customerName, initialMessage, meta);
     }
 }

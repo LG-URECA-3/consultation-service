@@ -3,7 +3,6 @@ package team.sangbu3jo.apimodule.support.error;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
@@ -23,7 +22,13 @@ public enum ErrorCode {
     AUTH_INVALID_ACCESS_TOKEN(401, "AUTH_004", "유효하지 않은 Access Token입니다."),
     AUTH_EXPIRED_ACCESS_TOKEN(401, "AUTH_005", "Access Token이 만료되었습니다."),
     AUTH_INVALID_REFRESH_TOKEN(401, "AUTH_006", "유효하지 않은 Refresh Token입니다."),
-    AUTH_EXPIRED_REFRESH_TOKEN(401, "AUTH_007", "Refresh Token이 만료되었습니다.");
+    AUTH_EXPIRED_REFRESH_TOKEN(401, "AUTH_007", "Refresh Token이 만료되었습니다."),
+    AUTH_UNAUTHORIZED(401, "AUTH_007", "인증이 필요합니다."),
+
+    // 대기 상담이 아예 없을 때
+    NO_WAITING_CONSULTATION(404, "CONSULT_404", "대기 중인 상담이 없습니다."),
+    // 대기열에서 후보를 꺼냈지만(경쟁/데이터 불일치 등) 배정 가능한 상담을 찾지 못했을 때
+    NO_ASSIGNABLE_CONSULTATION(409, "CONSULT_409", "배정 가능한 상담을 찾지 못했습니다. 다시 시도해주세요.");
 
     private final int httpStatus;
     private final String code;

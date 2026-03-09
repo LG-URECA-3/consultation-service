@@ -4,6 +4,10 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import team.sangbu3jo.coremodule.consultation.domain.Consultation;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
+
+import java.time.Instant;
 
 @Slf4j
 @Service
@@ -12,11 +16,15 @@ public class ConsultationWorkflowService {
 
     private final ConsultationQueueService consultationQueueService;
     private final ConsultationCacheService consultationCacheService;
+    private final ConsultationRepository consultationRepository;
 
     public void handleCreated(Long consultationId, Long customerId) {
+        Instant createdAt = consultationRepository.findById(consultationId)
+                .map(Consultation::getCreatedAt)
+                .orElse(Instant.now());
         // 1. queue가 더 중요하므로 먼저 등록
         try {
-            consultationQueueService.enqueueWaitingConsultation(consultationId);
+            consultationQueueService.enqueueWaitingConsultation(consultationId, createdAt);
             log.info("Successfully enqueued waiting consultation. consultationId={}", consultationId);
         } catch (Exception e) {
             log.error("Failed to enqueue waiting consultation. consultationId={}", consultationId, e);
