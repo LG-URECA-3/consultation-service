@@ -4,7 +4,7 @@ public class SecurityConstants {
     // 누구나 접근할 수 있는 URI 목록을 배열로 관리합니다.
     public static final String[] AUTH_WHITELIST = {
             "/api/v1/auth/**",
-            "/swagger-ui/**",
+            "/api/swagger-ui/**",
             "/v3/api-docs/**",
             // 나중에 추가할 공개 API가 있다면 여기에만 한 줄 추가하면 됩니다!
             // "/api/v1/public/**"
