@@ -13,6 +13,8 @@ import team.sangbu3jo.coremodule.outbox.repository.OutboxEventRepository;
 @RequiredArgsConstructor
 public class OutboxEventService {
 
+    private static final String CONSULTATION_AGGREGATE_TYPE = "CONSULTATION";
+
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
 
@@ -21,7 +23,7 @@ public class OutboxEventService {
             String payloadJson = objectMapper.writeValueAsString(payload);
 
             OutboxEvent outboxEvent = OutboxEvent.builder()
-                    .aggregateType("CONSULTATION")
+                    .aggregateType(CONSULTATION_AGGREGATE_TYPE)
                     .aggregateId(consultationId)
                     .eventType(OutboxEventType.CONSULTATION_COMPLETED)
                     .payload(payloadJson)

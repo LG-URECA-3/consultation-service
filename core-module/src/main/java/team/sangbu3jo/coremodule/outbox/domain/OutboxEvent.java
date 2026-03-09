@@ -62,14 +62,21 @@ public class OutboxEvent {
         this.lastError = null;
     }
 
-    public void markFailed(String errorMessage) {
-        this.status = OutboxStatus.FAILED;
+    public void markPublishFailed(String errorMessage, int maxRetryCount) {
         this.retryCount = this.retryCount + 1;
         this.lastError = errorMessage;
+
+        if (this.retryCount >= maxRetryCount) {
+            this.status = OutboxStatus.FAILED;
+        } else {
+            this.status = OutboxStatus.PENDING;
+        }
     }
 
     public void increaseRetryCount(String errorMessage) {
         this.retryCount = this.retryCount + 1;
         this.lastError = errorMessage;
     }
+
+
 }
