@@ -2,34 +2,28 @@ spring:
   application:
     name: consultation-service
 
-
   datasource:
-    url: jdbc:mysql://localhost:3306/consultation_db
-    username: root
-    password: 12345678
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: ${DB_DRIVER}
 
   jpa:
     hibernate:
-      ddl-auto: none # Flyway로 데이터베이스 스키마 관리
+      ddl-auto: none
     show-sql: true
     properties:
       hibernate:
         format-sql: true
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     consumer:
-      group-id: consultation-group
-      auto-offset-reset: earliest
+      group-id: ${KAFKA_CONSUMER_GROUP_ID}
+      auto-offset-reset: ${KAFKA_AUTO_OFFSET_RESET}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
-gemini:
-  api:
-    url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
-    key: "AIzaSyBdziCqIoXwwEuTpSURAUqgWRXwDWPsJrg"
 
   cloud:
     aws:
@@ -37,7 +31,4 @@ gemini:
         enabled: false
 
 server:
-  port: 8083
-
-
-
+  port: ${SERVER_PORT_WORKER}
