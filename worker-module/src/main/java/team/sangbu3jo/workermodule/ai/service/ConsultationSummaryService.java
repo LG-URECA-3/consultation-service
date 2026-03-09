@@ -6,88 +6,98 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import team.sangbu3jo.coremodule.consultation.domain.*;
 import team.sangbu3jo.coremodule.consultation.repository.*;
+import team.sangbu3jo.workermodule.ai.dto.AiSummaryResult;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ConsultationSummaryService {
 
+    private final ConsultationRepository consultationRepository;
     private final ConsultationRecordRepository recordRepository;
+    private final ConsultationMessageRepository messageRepository;
     private final KeywordRepository keywordRepository;
     private final RecordKeywordRepository recordKeywordRepository;
 
-    // 추가된 의존성
-    private final ConsultationMessageRepository messageRepository;
     private final GeminiService geminiService;
+    private final SensitiveDataMaskingService maskingService;
 
-    /**
-     * 상담 ID를 받아 대화를 조회하고, AI 요약 후 DB에 저장하는 전체 흐름
-     */
     @Transactional
     public void processAndSaveSummary(Long consultationId) {
-        // 1. DB에서 해당 상담 ID의 메시지 내역 조회
-        List<ConsultationMessage> messages = messageRepository.findByConsultationIdOrderByMessageSeqAsc(consultationId);
+        Consultation consultation = consultationRepository.findById(consultationId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 상담이 존재하지 않습니다. consultationId=" + consultationId));
+
+        if (consultation.getStatusCode() != ConsultationStatus.DONE) {
+            throw new IllegalStateException("종료되지 않은 상담은 요약할 수 없습니다. consultationId=" + consultationId);
+        }
+
+        List<ConsultationMessage> messages =
+                messageRepository.findByConsultationIdOrderByMessageSeqAsc(consultationId);
+
         if (messages.isEmpty()) {
-            throw new IllegalArgumentException("해당 상담 ID(" + consultationId + ")의 대화 내용이 DB에 없습니다.");
+            throw new IllegalArgumentException("해당 상담의 대화 내용이 없습니다. consultationId=" + consultationId);
         }
 
-        // 2. 메시지 결합
-        StringBuilder chatBuilder = new StringBuilder();
-        for (ConsultationMessage msg : messages) {
-            String senderName = msg.getSenderType().name().equals("AGENT") ? "상담사" : "고객";
-            chatBuilder.append(senderName).append(": ").append(msg.getContent()).append("\n");
-        }
+        String rawConversation = buildConversation(messages);
+        String maskedConversation = maskingService.mask(rawConversation);
 
-        // 3. AI 요약 요청
-        log.info("{}번 상담 AI 요약 요청 시작...", consultationId);
-        String rawAiResult = geminiService.summarizeText(chatBuilder.toString());
+        log.info("AI 요약 시작 consultationId={}", consultationId);
+        AiSummaryResult result = geminiService.summarizeText(maskedConversation);
 
-        // 4. 결과 파싱
-        String[] lines = rawAiResult.split("\n");
-        String summaryText = "";
-        List<String> keywordList = null;
-
-        for (String line : lines) {
-            if (line.startsWith("- Summary:")) {
-                summaryText = line.replace("- Summary:", "").trim();
-            } else if (line.startsWith("- Keywords:")) {
-                String keywordsRaw = line.replace("- Keywords:", "").trim();
-                keywordList = Arrays.stream(keywordsRaw.split(","))
-                        .map(String::trim)
-                        .collect(Collectors.toList());
-            }
-        }
-
-        if (summaryText.isEmpty() || keywordList == null) {
-            throw new RuntimeException("AI 결과 파싱에 실패했습니다. (응답 형태 확인 필요)");
-        }
-
-        // 5. DB 저장
-        saveAiSummaryAndKeywords(consultationId, summaryText, keywordList);
+        saveAiSummaryAndKeywords(consultationId, result.summary(), result.keywords());
     }
 
-    /**
-     * 기존 DB 저장 로직 (그대로 유지)
-     */
+    private String buildConversation(List<ConsultationMessage> messages) {
+        StringBuilder chatBuilder = new StringBuilder();
+
+        for (ConsultationMessage msg : messages) {
+            String senderName = switch (msg.getSenderType()) {
+                case AGENT -> "상담사";
+                case CUSTOMER -> "고객";
+                case SYSTEM -> "시스템";
+            };
+
+            chatBuilder.append(senderName)
+                    .append(": ")
+                    .append(msg.getContent())
+                    .append("\n");
+        }
+
+        return chatBuilder.toString();
+    }
+
     @Transactional
     public void saveAiSummaryAndKeywords(Long consultationId, String summary, List<String> keywords) {
         ConsultationRecord record = recordRepository.findByConsultationId(consultationId)
-                .orElse(ConsultationRecord.builder()
+                .orElseGet(() -> ConsultationRecord.builder()
                         .consultationId(consultationId)
+                        .summaryText(summary)
                         .build());
-        record.updateSummaryText(summary);
 
+        record.updateSummaryText(summary);
         ConsultationRecord savedRecord = recordRepository.save(record);
 
-        if (keywords != null) {
-            for (String kwName : keywords) {
-                Keyword keyword = keywordRepository.findByKeywordName(kwName)
-                        .orElseGet(() -> keywordRepository.save(Keyword.builder().keywordName(kwName).build()));
+        if (keywords == null || keywords.isEmpty()) {
+            log.info("키워드 없음 consultationId={}", consultationId);
+            return;
+        }
 
+        for (String kwName : keywords) {
+            if (kwName == null || kwName.isBlank()) {
+                continue;
+            }
+
+            Keyword keyword = keywordRepository.findByKeywordName(kwName)
+                    .orElseGet(() -> keywordRepository.save(
+                            Keyword.builder().keywordName(kwName).build()
+                    ));
+
+            boolean alreadyExists = recordKeywordRepository
+                    .existsByRecordIdAndKeywordId(savedRecord.getRecordId(), keyword.getKeywordId());
+
+            if (!alreadyExists) {
                 recordKeywordRepository.save(RecordKeyword.builder()
                         .recordId(savedRecord.getRecordId())
                         .keywordId(keyword.getKeywordId())
@@ -96,6 +106,7 @@ public class ConsultationSummaryService {
                         .build());
             }
         }
-        log.info("AI summary and {} keywords saved for consultation {}", keywords.size(), consultationId);
+
+        log.info("AI 요약 및 키워드 저장 완료 consultationId={}", consultationId);
     }
 }
