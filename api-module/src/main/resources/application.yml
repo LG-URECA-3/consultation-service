@@ -8,3 +8,10 @@ spring:
   profiles:
     active: local
 
+# Swagger UI / api-docs 기본 경로를 /api 아래로
+springdoc:
+  api-docs:
+    path: /api/v3/api-docs
+  swagger-ui:
+    path: /api/swagger-ui.html
+
