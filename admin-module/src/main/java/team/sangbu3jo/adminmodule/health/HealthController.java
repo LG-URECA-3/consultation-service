@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @RestController
 @RequiredArgsConstructor
 @Tag(name = "Health", description = "헬스 체크 API")
+@RequestMapping("/admin/health")
 public class HealthController {
 
     private static final String STATUS_UP = "UP";
@@ -36,7 +37,7 @@ public class HealthController {
     private final Environment environment;
 
     @Operation(summary = "Admin 모듈 헬스 체크", description = "MySQL, Elasticsearch 연결 상태를 확인합니다.")
-    @GetMapping("/health")
+    @GetMapping
     public HealthCheckResponse health() {
         Map<String, String> components = new LinkedHashMap<>();
 

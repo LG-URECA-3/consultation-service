@@ -65,3 +65,15 @@ jobs:
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
                        -f worker-module/Dockerfile . --push
+
+      - name: Trigger CD (deploy worker via infra)
+        uses: peter-evans/repository-dispatch
+        with:
+          token: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+          repository: LG-URECA-3/consultation-infra # FIXME: 실제 org/repo 로 변경
+          event-type: deploy-module
+          client-payload: |
+            {
+              "module": "worker",
+              "image_tag": "${{ github.sha }}"
+            }
