@@ -15,15 +15,12 @@ import team.sangbu3jo.apimodule.consultation.dto.*;
 import team.sangbu3jo.apimodule.consultation.event.ConsultationCreatedEvent;
 import team.sangbu3jo.apimodule.support.error.ApiException;
 import team.sangbu3jo.apimodule.support.error.ErrorCode;
-import team.sangbu3jo.coremodule.consultation.domain.Consultation;
-import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
-import team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord;
-import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
-import team.sangbu3jo.coremodule.consultation.domain.Priority;
-import team.sangbu3jo.coremodule.consultation.domain.SenderType;
+import team.sangbu3jo.apimodule.outbox.service.OutboxEventService;
+import team.sangbu3jo.coremodule.consultation.domain.*;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
+import team.sangbu3jo.coremodule.outbox.dto.ConsultationCompletedEventPayload;
 
 @Slf4j
 @Service
@@ -37,6 +34,8 @@ public class ConsultationService {
 
     private final ConsultationQueueService consultationQueueService;
     private final ConsultationCacheService consultationCacheService;
+    private final OutboxEventService outboxEventService;
+
 
     private final DailyDoneCounterService dailyDoneCounterService;
 
@@ -381,5 +380,40 @@ public class ConsultationService {
         );
 
         return MatchOldestResponseDto.of(consultationId, customerName, initialMessage, meta);
+    }
+
+    @Transactional
+    public void endConsultation(Long consultationId, ConsultationResult finalResultCode) {
+        Consultation consultation = consultationRepository.findById(consultationId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 상담이 존재하지 않습니다. consultationId=" + consultationId));
+
+        validateEndable(consultation);
+
+        ConsultationResult resolvedFinalResult = finalResultCode != null ? finalResultCode : ConsultationResult.DONE;
+        Instant endedAt = Instant.now();
+
+        consultation.end(resolvedFinalResult, endedAt);
+
+        ConsultationCompletedEventPayload payload = new ConsultationCompletedEventPayload(
+                consultation.getConsultationId(),
+                consultation.getCustomerId(),
+                consultation.getAgentId(),
+                consultation.getChannelCode().name(),
+                consultation.getProductLineCode().name(),
+                consultation.getIssueTypeId(),
+                consultation.getEndedAt()
+        );
+
+        outboxEventService.saveConsultationCompletedEvent(consultation.getConsultationId(), payload);
+    }
+
+    private void validateEndable(Consultation consultation) {
+        if (consultation.getStatusCode() == ConsultationStatus.DONE) {
+            throw new IllegalStateException("이미 종료된 상담입니다. consultationId=" + consultation.getConsultationId());
+        }
+
+        if (consultation.getStatusCode() != ConsultationStatus.IN_PROGRESS) {
+            throw new IllegalStateException("진행 중인 상담만 종료할 수 있습니다. consultationId=" + consultation.getConsultationId());
+        }
     }
 }

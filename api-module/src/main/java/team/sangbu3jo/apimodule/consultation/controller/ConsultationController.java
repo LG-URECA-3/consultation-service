@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -115,5 +116,17 @@ public class ConsultationController implements ConsultationApiDocs {
     public ApiResponse<MatchOldestResponseDto> matchOldest() {
         Long agentId = SecurityUtils.currentUserId(); // JWT
         return ApiResponse.ok(consultationService.matchOldest(agentId));
+    }
+
+    @PostMapping("/{consultationId}/end")
+    public ResponseEntity<Void> endConsultation(
+            @PathVariable Long consultationId,
+            @RequestBody(required = false) EndConsultationRequest request
+    ) {
+        consultationService.endConsultation(
+                consultationId,
+                request != null ? request.getFinalResultCode() : null
+        );
+        return ResponseEntity.ok().build();
     }
 }

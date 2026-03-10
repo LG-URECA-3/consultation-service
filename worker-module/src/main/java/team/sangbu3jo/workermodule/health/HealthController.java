@@ -21,10 +21,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-@RestController
+@RestController("workerHealthController")
 @RequiredArgsConstructor
 @Tag(name = "Health", description = "헬스 체크 API")
-@RequestMapping("/health")
+@RequestMapping("/worker/health")
 public class HealthController {
 
     private static final String STATUS_UP = "UP";

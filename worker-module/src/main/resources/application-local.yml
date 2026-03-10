@@ -33,3 +33,7 @@ spring:
 server:
   port: ${SERVER_PORT_WORKER}
 
+gemini:
+  api:
+    url: ${GEMINI_API_URL}
+    key: ${GEMINI_API_KEY}

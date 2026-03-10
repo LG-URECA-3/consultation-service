@@ -73,6 +73,7 @@ public class AuthTestController {
                     )
             )
     })
+
     @GetMapping("/api/v1/users/me")
     public ApiResponse<Map<String, Object>> me(@AuthenticationPrincipal AuthUser authUser) {
         return ApiResponse.ok(Map.of(

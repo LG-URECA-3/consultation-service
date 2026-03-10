@@ -12,7 +12,6 @@ import java.time.Instant;
 @AllArgsConstructor
 @Builder
 public class ConsultationRecord {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "record_id")
@@ -41,4 +40,8 @@ public class ConsultationRecord {
 
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    public void updateSummaryText(String summaryText) {
+        this.summaryText = summaryText;
+    }
 }

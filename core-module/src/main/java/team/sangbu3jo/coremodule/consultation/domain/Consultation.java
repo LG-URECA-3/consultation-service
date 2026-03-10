@@ -80,4 +80,10 @@ public class Consultation {
         this.statusCode = ConsultationStatus.IN_PROGRESS;
         this.startedAt = now;
     }
+
+    public void end(ConsultationResult finalResultCode, Instant endedAt) {
+        this.statusCode = ConsultationStatus.DONE;
+        this.finalResultCode = finalResultCode;
+        this.endedAt = endedAt;
+    }
 }

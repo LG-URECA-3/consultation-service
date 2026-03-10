@@ -7,4 +7,3 @@ spring:
       - optional:file:../.env.local[.properties]
   profiles:
     active: local
-

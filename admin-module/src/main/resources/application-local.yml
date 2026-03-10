@@ -28,4 +28,3 @@ spring:
 
 server:
   port: ${SERVER_PORT_ADMIN}
-

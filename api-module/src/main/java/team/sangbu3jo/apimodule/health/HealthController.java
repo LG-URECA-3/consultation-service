@@ -23,9 +23,10 @@ import lombok.extern.slf4j.Slf4j;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 
 @Slf4j
-@RestController
+@RestController("apiHealthController")
 @RequiredArgsConstructor
 @Tag(name = "Health", description = "헬스 체크 API")
+@RequestMapping("/api/health")
 public class HealthController {
 
     private static final String STATUS_UP = "UP";

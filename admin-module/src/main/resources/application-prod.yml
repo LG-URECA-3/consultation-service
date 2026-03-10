@@ -44,4 +44,3 @@ app:
   crypto:
     aes-secret: ${aes_secret}
     hash-secret: ${hash_secret}
-
