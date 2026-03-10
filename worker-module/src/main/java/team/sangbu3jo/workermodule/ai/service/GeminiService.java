@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import team.sangbu3jo.workermodule.ai.dto.AiSummaryResult;
 import team.sangbu3jo.workermodule.ai.exception.AiProcessingException;
+import team.sangbu3jo.workermodule.ai.exception.AiQuotaExceededException;
 
 @Slf4j
 @Service
@@ -66,6 +67,13 @@ public class GeminiService {
 
         } catch (Exception e) {
             log.error("Gemini 요약 처리 실패", e);
+
+            String errorMessage = e.getMessage() != null ? e.getMessage() : "";
+
+            if (errorMessage.contains("429") || errorMessage.contains("Quota exceeded")) {
+                throw new AiQuotaExceededException("Gemini quota 초과", e);
+            }
+
             throw new AiProcessingException("Gemini 요약 처리에 실패했습니다.", e);
         }
     }
