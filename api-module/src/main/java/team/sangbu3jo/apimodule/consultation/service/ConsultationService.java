@@ -318,6 +318,54 @@ public class ConsultationService {
         return new WaitingQueueCountResponseDto(count);
     }
 
+    /**
+     * 대기열 삭제:
+     * - Redis queue에서 제거
+     * - DB에서는 WAITING -> CANCELED 상태로 변경
+     * - cache도 함께 정리
+     */
+    @Transactional
+    public WaitingQueueRemoveResponseDto removeWaitingConsultation(Long consultationId) {
+        Instant now = Instant.now();
+
+        int updated = consultationRepository.cancelIfWaiting(
+                consultationId,
+                now,
+                ConsultationStatus.WAITING,
+                ConsultationStatus.CANCELED
+        );
+
+        if (updated == 0) {
+            Consultation consultation = consultationRepository.findById(consultationId)
+                    .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+
+            throw new ApiException(
+                    ErrorCode.INVALID_REQUEST,
+                    Map.of("currentStatus", consultation.getStatusCode() != null ? consultation.getStatusCode().name() : null)
+            );
+        }
+
+        try {
+            consultationQueueService.removeWaitingConsultation(consultationId);
+        } catch (Exception e) {
+            log.warn("Failed to remove waiting consultation from queue. consultationId={}", consultationId, e);
+        }
+
+        try {
+            consultationCacheService.evict(consultationId);
+        } catch (Exception e) {
+            log.warn("Failed to evict waiting consultation cache. consultationId={}", consultationId, e);
+        }
+
+        long waitingCount = consultationQueueService.getWaitingQueueSize();
+
+        return new WaitingQueueRemoveResponseDto(
+                consultationId,
+                true,
+                waitingCount
+        );
+    }
+
     @Transactional
     public long complete(Long consultationId) {
         Instant now = Instant.now();
@@ -350,27 +398,30 @@ public class ConsultationService {
         Long consultationId = consultationQueueService.getOldestWaitingConsultation();
 
         if (consultationId == null) {
-            throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION); // 너희가 추가한 코드로
+            throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION);
         }
 
         // 2) DB에서 상담 조회
         Consultation c = consultationRepository.findById(consultationId)
                 .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
 
-        // 3) DB 상태가 WAITING 아니면(정합성 깨짐) -> 큐 정리 후 "없음" 처리(옵션1에선 단순하게)
+        // 3) DB 상태가 WAITING 아니면(정합성 깨짐) -> 큐 정리 후 "없음" 처리
         if (c.getStatusCode() != ConsultationStatus.WAITING) {
-            try { consultationQueueService.removeWaitingConsultation(consultationId); } catch (Exception ignored) {}
+            try {
+                consultationQueueService.removeWaitingConsultation(consultationId);
+            } catch (Exception ignored) {
+            }
             throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION);
         }
 
         // 4) 팝업에 보여줄 데이터 만들기
-        // 캐시가 없으면 null 나오는 걸 싫어하니까 getOrLoad로 DB fallback + 캐시 재적재
+        // 캐시가 없으면 DB fallback + 캐시 재적재
         ConsultationContextCacheDto ctx = consultationCacheService.getOrLoad(consultationId);
 
         String customerName = (ctx != null && ctx.customer() != null) ? ctx.customer().name() : null;
         String initialMessage = (ctx != null) ? ctx.initialMessage() : null;
 
-        // 5) 확장 가능한 meta (필요한 것만 기본으로 넣어두고, 나중에 추가)
+        // 5) 확장 가능한 meta
         Map<String, Object> meta = Map.of(
                 "channelCode", c.getChannelCode() != null ? c.getChannelCode().name() : null,
                 "productLineCode", c.getProductLineCode() != null ? c.getProductLineCode().name() : null,

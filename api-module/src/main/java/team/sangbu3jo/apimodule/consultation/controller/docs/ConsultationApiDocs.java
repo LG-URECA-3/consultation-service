@@ -125,7 +125,15 @@ public interface ConsultationApiDocs {
     @SecurityRequirement(name = "bearerAuth")
     ApiResponse<WaitingQueueCountResponseDto> getWaitingQueueCount();
 
-    @Operation(summary = "대기열에서 상담 제거")
+    @Operation(
+            summary = "대기열에서 상담 제거",
+            description = """
+                    대기열에서 상담을 제거합니다.
+                    - Redis waiting queue에서 제거됩니다.
+                    - DB에서는 상담 상태가 WAITING -> CANCELED 로 변경됩니다.
+                    - 이미 WAITING 상태가 아니면 제거할 수 없습니다.
+                    """
+    )
     @SecurityRequirement(name = "bearerAuth")
     ApiResponse<WaitingQueueRemoveResponseDto> removeWaitingConsultation(
             @Parameter(description = "대기열에서 제거할 상담 ID", example = "14")
