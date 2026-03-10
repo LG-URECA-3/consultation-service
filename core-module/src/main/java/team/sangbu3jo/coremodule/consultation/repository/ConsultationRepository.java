@@ -24,7 +24,7 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                         @Param("now") Instant now,
                         @Param("waiting") ConsultationStatus waiting,
                         @Param("inProgress") ConsultationStatus inProgress);
-    
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
         update Consultation c
@@ -37,9 +37,9 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                              @Param("now") Instant now,
                              @Param("inProgress") ConsultationStatus inProgress,
                              @Param("done") ConsultationStatus done);
-    
-     // API-113 상담 목록 조회
-     // startedAt 기준 필터
+
+    // API-113 상담 목록 조회
+    // startedAt 기준 필터
     @Query("""
         select c
           from Consultation c
@@ -55,6 +55,38 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                               @Param("status") ConsultationStatus status,
                               @Param("start") Instant start,
                               @Param("end") Instant end);
+
+    @Query("""
+        select
+            c.consultationId as consultationId,
+            c.customerId as customerId,
+            cu.name as customerName,
+            cast(c.productLineCode as string) as consultationCategory,
+            r.summaryText as summaryText,
+            c.agentId as agentId,
+            c.statusCode as statusCode,
+            c.startedAt as startedAt,
+            c.endedAt as endedAt,
+            c.parentConsultationId as parentConsultationId,
+            case when r.recordId is not null then true else false end as recordExists
+        from Consultation c
+        left join team.sangbu3jo.coremodule.customer.domain.Customer cu
+            on cu.customerId = c.customerId
+        left join team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord r
+            on r.consultationId = c.consultationId
+        where (:start is null or c.startedAt >= :start)
+          and (:end is null or c.startedAt <= :end)
+          and (
+                :keyword is null
+                or cast(c.consultationId as string) like concat('%', :keyword, '%')
+                or lower(coalesce(cu.name, '')) like lower(concat('%', :keyword, '%'))
+                or lower(coalesce(r.summaryText, '')) like lower(concat('%', :keyword, '%'))
+              )
+        order by c.consultationId desc
+    """)
+    List<AdminConsultationListRowView> searchAdminConsultations(@Param("keyword") String keyword,
+                                                                @Param("start") Instant start,
+                                                                @Param("end") Instant end);
 
     List<Consultation> findTop5ByCustomerIdOrderByEndedAtDescConsultationIdDesc(Long customerId);
 
