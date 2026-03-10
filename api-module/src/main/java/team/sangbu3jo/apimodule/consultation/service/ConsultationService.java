@@ -35,6 +35,7 @@ public class ConsultationService {
     private final ConsultationQueueService consultationQueueService;
     private final ConsultationCacheService consultationCacheService;
     private final OutboxEventService outboxEventService;
+    private final ConsultationAiProcessingService consultationAiProcessingService;
 
 
     private final DailyDoneCounterService dailyDoneCounterService;
@@ -404,6 +405,7 @@ public class ConsultationService {
                 consultation.getEndedAt()
         );
 
+        consultationAiProcessingService.markPending(consultation.getConsultationId());
         outboxEventService.saveConsultationCompletedEvent(consultation.getConsultationId(), payload);
     }
 
