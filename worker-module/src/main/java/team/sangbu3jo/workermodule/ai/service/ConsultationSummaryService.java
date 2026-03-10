@@ -33,6 +33,12 @@ public class ConsultationSummaryService {
             throw new IllegalStateException("종료되지 않은 상담은 요약할 수 없습니다. consultationId=" + consultationId);
         }
 
+        // 1) 멱등성 방어: 이미 summary가 있으면 Gemini 재호출 안 함
+        if (isAlreadySummarized(consultationId)) {
+            log.info("이미 요약 완료된 상담입니다. Gemini 호출을 건너뜁니다. consultationId={}", consultationId);
+            return;
+        }
+
         List<ConsultationMessage> messages =
                 messageRepository.findByConsultationIdOrderByMessageSeqAsc(consultationId);
 
@@ -47,6 +53,12 @@ public class ConsultationSummaryService {
         AiSummaryResult result = geminiService.summarizeText(maskedConversation);
 
         saveAiSummaryAndKeywords(consultationId, result.summary(), result.keywords());
+    }
+
+    private boolean isAlreadySummarized(Long consultationId) {
+        return recordRepository.findByConsultationId(consultationId)
+                .map(record -> record.getSummaryText() != null && !record.getSummaryText().isBlank())
+                .orElse(false);
     }
 
     private String buildConversation(List<ConsultationMessage> messages) {
