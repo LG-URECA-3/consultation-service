@@ -3,7 +3,7 @@ spring:
     name: consultation-service
 
   config:
-    import: 'aws-parameterstore:'
+    import: 'optional:aws-parameterstore:'
 
   # security:
   #   user:
