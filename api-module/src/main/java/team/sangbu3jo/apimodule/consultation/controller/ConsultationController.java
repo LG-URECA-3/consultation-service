@@ -46,14 +46,6 @@ public class ConsultationController implements ConsultationApiDocs {
         return ApiResponse.ok(consultationService.assign(consultationId, loginUserId));
     }
 
-    @Override
-    @PostMapping("/{consultationId}/complete")
-    public ApiResponse<CompleteConsultationResponseDto> complete(
-            @PathVariable(name = "consultationId") Long consultationId
-    ) {
-        long todayDoneCount = consultationService.complete(consultationId);
-        return ApiResponse.ok(new CompleteConsultationResponseDto(todayDoneCount));
-    }
 
     @Override
     @GetMapping
@@ -111,14 +103,18 @@ public class ConsultationController implements ConsultationApiDocs {
     }
 
     @PostMapping("/{consultationId}/end")
-    public ResponseEntity<Void> endConsultation(
+    public ApiResponse<EndConsultationResponseDto> endConsultation(
             @PathVariable Long consultationId,
             @RequestBody(required = false) EndConsultationRequest request
     ) {
-        consultationService.endConsultation(
-                consultationId,
-                request != null ? request.getFinalResultCode() : null
+        Long loginUserId = SecurityUtils.currentUserId();
+
+        return ApiResponse.ok(
+                consultationService.endConsultation(
+                        consultationId,
+                        loginUserId,
+                        request != null ? request.getFinalResultCode() : null
+                )
         );
-        return ResponseEntity.ok().build();
     }
 }

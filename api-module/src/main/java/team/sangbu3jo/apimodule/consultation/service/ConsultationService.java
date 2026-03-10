@@ -367,32 +367,6 @@ public class ConsultationService {
         );
     }
 
-    @Transactional
-    public long complete(Long consultationId) {
-        Instant now = Instant.now();
-
-        int updated = consultationRepository.completeIfInProgress(
-                consultationId,
-                now,
-                ConsultationStatus.IN_PROGRESS,
-                ConsultationStatus.DONE
-        );
-
-        if (updated == 0) {
-            // 상태가 IN_PROGRESS가 아니거나, 없는 상담
-            Consultation c = consultationRepository.findById(consultationId)
-                    .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
-
-            throw new ApiException(
-                    ErrorCode.INVALID_REQUEST,
-                    Map.of("currentStatus", c.getStatusCode() != null ? c.getStatusCode().name() : null)
-            );
-        }
-
-        // 완료 전환이 성공한 경우에만 오늘 카운트 증가
-        return dailyDoneCounterService.incrementToday();
-    }
-
     @Transactional(readOnly = true)
     public MatchOldestResponseDto matchOldest(Long agentId) {
         // 1) 가장 오래된 대기 상담 ID 조회(큐에서 제거 X)
@@ -435,29 +409,64 @@ public class ConsultationService {
     }
 
     @Transactional
-    public void endConsultation(Long consultationId, ConsultationResult finalResultCode) {
+    public EndConsultationResponseDto endConsultation(
+            Long consultationId,
+            Long loginUserId,
+            ConsultationResult finalResultCode
+    ) {
+        Instant now = Instant.now();
+        ConsultationResult resolvedFinalResult =
+                finalResultCode != null ? finalResultCode : ConsultationResult.DONE;
+
         Consultation consultation = consultationRepository.findById(consultationId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 상담이 존재하지 않습니다. consultationId=" + consultationId));
+                .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
 
-        validateEndable(consultation);
+        validateEndAuthority(consultation, loginUserId);
 
-        ConsultationResult resolvedFinalResult = finalResultCode != null ? finalResultCode : ConsultationResult.DONE;
-        Instant endedAt = Instant.now();
-
-        consultation.end(resolvedFinalResult, endedAt);
-
-        ConsultationCompletedEventPayload payload = new ConsultationCompletedEventPayload(
-                consultation.getConsultationId(),
-                consultation.getCustomerId(),
-                consultation.getAgentId(),
-                consultation.getChannelCode().name(),
-                consultation.getProductLineCode().name(),
-                consultation.getIssueTypeId(),
-                consultation.getEndedAt()
+        int updated = consultationRepository.endIfInProgress(
+                consultationId,
+                resolvedFinalResult,
+                now,
+                ConsultationStatus.IN_PROGRESS,
+                ConsultationStatus.DONE
         );
 
-        consultationAiProcessingService.markPending(consultation.getConsultationId());
-        outboxEventService.saveConsultationCompletedEvent(consultation.getConsultationId(), payload);
+        if (updated == 0) {
+            Consultation latest = consultationRepository.findById(consultationId)
+                    .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+
+            throw new ApiException(
+                    ErrorCode.INVALID_REQUEST,
+                    Map.of("currentStatus", latest.getStatusCode() != null ? latest.getStatusCode().name() : null)
+            );
+        }
+
+        Consultation endedConsultation = consultationRepository.findById(consultationId)
+                .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+
+        consultationAiProcessingService.markPending(consultationId);
+
+        ConsultationCompletedEventPayload payload = new ConsultationCompletedEventPayload(
+                endedConsultation.getConsultationId(),
+                endedConsultation.getCustomerId(),
+                endedConsultation.getAgentId(),
+                endedConsultation.getChannelCode().name(),
+                endedConsultation.getProductLineCode().name(),
+                endedConsultation.getIssueTypeId(),
+                endedConsultation.getEndedAt()
+        );
+
+        outboxEventService.saveConsultationCompletedEvent(consultationId, payload);
+
+        long todayDoneCount = dailyDoneCounterService.incrementToday();
+
+        return new EndConsultationResponseDto(
+                endedConsultation.getConsultationId(),
+                endedConsultation.getStatusCode().name(),
+                endedConsultation.getFinalResultCode() != null ? endedConsultation.getFinalResultCode().name() : null,
+                endedConsultation.getEndedAt(),
+                todayDoneCount
+        );
     }
 
     private void validateEndable(Consultation consultation) {
@@ -467,6 +476,20 @@ public class ConsultationService {
 
         if (consultation.getStatusCode() != ConsultationStatus.IN_PROGRESS) {
             throw new IllegalStateException("진행 중인 상담만 종료할 수 있습니다. consultationId=" + consultation.getConsultationId());
+        }
+    }
+
+    private void validateEndAuthority(Consultation consultation, Long loginUserId) {
+        if (consultation.getAgentId() == null || !consultation.getAgentId().equals(loginUserId)) {
+            throw new ApiException(
+                    ErrorCode.CONSULTATION_END_FORBIDDEN,
+                    Map.of(
+                            "message", "해당 상담을 종료할 권한이 없습니다.",
+                            "consultationId", consultation.getConsultationId(),
+                            "agentId", consultation.getAgentId(),
+                            "loginUserId", loginUserId
+                    )
+            );
         }
     }
 }

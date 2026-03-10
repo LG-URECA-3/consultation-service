@@ -81,13 +81,6 @@ public interface ConsultationApiDocs {
             Long consultationId
     );
 
-    @Operation(summary = "상담 완료")
-    @SecurityRequirement(name = "bearerAuth")
-    ApiResponse<CompleteConsultationResponseDto> complete(
-            @Parameter(description = "완료 처리할 상담 ID", example = "14")
-            Long consultationId
-    );
-
     @Operation(summary = "상담 목록 조회")
     @SecurityRequirement(name = "bearerAuth")
     ApiResponse<List<ConsultationListResponseDto>> getConsultations(
