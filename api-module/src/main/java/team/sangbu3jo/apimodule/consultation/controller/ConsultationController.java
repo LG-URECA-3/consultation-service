@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import team.sangbu3jo.apimodule.consultation.controller.docs.ConsultationApiDocs;
 import team.sangbu3jo.apimodule.consultation.dto.*;
-import team.sangbu3jo.apimodule.consultation.service.ConsultationQueueService;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 import team.sangbu3jo.apimodule.support.security.SecurityUtils;
@@ -29,7 +28,6 @@ import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 public class ConsultationController implements ConsultationApiDocs {
 
     private final ConsultationService consultationService;
-    private final ConsultationQueueService consultationQueueService;
 
     @Override
     @PostMapping
@@ -42,7 +40,7 @@ public class ConsultationController implements ConsultationApiDocs {
     @Override
     @PostMapping("/{consultationId}/assign")
     public ApiResponse<AssignResponseDto> assign(
-            @PathVariable("consultationId") Long consultationId
+            @PathVariable(name = "consultationId") Long consultationId
     ) {
         Long loginUserId = SecurityUtils.currentUserId();
         return ApiResponse.ok(consultationService.assign(consultationId, loginUserId));
@@ -51,7 +49,7 @@ public class ConsultationController implements ConsultationApiDocs {
     @Override
     @PostMapping("/{consultationId}/complete")
     public ApiResponse<CompleteConsultationResponseDto> complete(
-            @PathVariable Long consultationId
+            @PathVariable(name = "consultationId") Long consultationId
     ) {
         long todayDoneCount = consultationService.complete(consultationId);
         return ApiResponse.ok(new CompleteConsultationResponseDto(todayDoneCount));
@@ -60,15 +58,15 @@ public class ConsultationController implements ConsultationApiDocs {
     @Override
     @GetMapping
     public ApiResponse<List<ConsultationListResponseDto>> getConsultations(
-            @RequestParam(required = false)
+            @RequestParam(name = "startDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant startDate,
 
-            @RequestParam(required = false)
+            @RequestParam(name = "endDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant endDate,
 
-            @RequestParam(required = false) Long customerId,
-            @RequestParam(required = false) Long agentId,
-            @RequestParam(required = false) ConsultationStatus status
+            @RequestParam(name = "customerId", required = false) Long customerId,
+            @RequestParam(name = "agentId", required = false) Long agentId,
+            @RequestParam(name = "status", required = false) ConsultationStatus status
     ) {
         return ApiResponse.ok(
                 consultationService.getConsultations(startDate, endDate, customerId, agentId, status)
@@ -78,7 +76,7 @@ public class ConsultationController implements ConsultationApiDocs {
     @Override
     @GetMapping("/{consultationId}")
     public ApiResponse<ConsultationDetailResponseDto> getConsultationDetail(
-            @PathVariable Long consultationId
+            @PathVariable(name = "consultationId") Long consultationId
     ) {
         return ApiResponse.ok(consultationService.getConsultationDetail(consultationId));
     }
@@ -102,19 +100,13 @@ public class ConsultationController implements ConsultationApiDocs {
     public ApiResponse<WaitingQueueRemoveResponseDto> removeWaitingConsultation(
             @PathVariable(name = "consultationId") Long consultationId
     ) {
-        boolean existed = consultationQueueService.isWaiting(consultationId);
-        consultationQueueService.removeWaitingConsultation(consultationId);
-        long waitingCount = consultationQueueService.getWaitingQueueSize();
-
-        return ApiResponse.ok(
-                new WaitingQueueRemoveResponseDto(consultationId, existed, waitingCount)
-        );
+        return ApiResponse.ok(consultationService.removeWaitingConsultation(consultationId));
     }
 
     @Override
     @PostMapping("/match/oldest")
     public ApiResponse<MatchOldestResponseDto> matchOldest() {
-        Long agentId = SecurityUtils.currentUserId(); // JWT
+        Long agentId = SecurityUtils.currentUserId();
         return ApiResponse.ok(consultationService.matchOldest(agentId));
     }
 

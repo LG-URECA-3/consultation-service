@@ -1,5 +1,7 @@
 package team.sangbu3jo.coremodule.consultation.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
@@ -9,6 +11,10 @@ import java.time.Instant;
 import java.util.List;
 
 public interface ConsultationRepository extends JpaRepository<Consultation, Long> {
+
+    // =========================
+    // 상태 변경
+    // =========================
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -38,8 +44,23 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                              @Param("inProgress") ConsultationStatus inProgress,
                              @Param("done") ConsultationStatus done);
 
-    // API-113 상담 목록 조회
-    // startedAt 기준 필터
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        update Consultation c
+           set c.statusCode = :canceled,
+               c.updatedAt = :now
+         where c.consultationId = :consultationId
+           and c.statusCode = :waiting
+    """)
+    int cancelIfWaiting(@Param("consultationId") Long consultationId,
+                        @Param("now") Instant now,
+                        @Param("waiting") ConsultationStatus waiting,
+                        @Param("canceled") ConsultationStatus canceled);
+
+    // =========================
+    // 일반 조회
+    // =========================
+
     @Query("""
         select c
           from Consultation c
@@ -56,39 +77,62 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                               @Param("start") Instant start,
                               @Param("end") Instant end);
 
-    @Query("""
-        select
-            c.consultationId as consultationId,
-            c.customerId as customerId,
-            cu.name as customerName,
-            cast(c.productLineCode as string) as consultationCategory,
-            r.summaryText as summaryText,
-            c.agentId as agentId,
-            c.statusCode as statusCode,
-            c.startedAt as startedAt,
-            c.endedAt as endedAt,
-            c.parentConsultationId as parentConsultationId,
-            case when r.recordId is not null then true else false end as recordExists
-        from Consultation c
-        left join team.sangbu3jo.coremodule.customer.domain.Customer cu
-            on cu.customerId = c.customerId
-        left join team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord r
-            on r.consultationId = c.consultationId
-        where (:start is null or c.startedAt >= :start)
-          and (:end is null or c.startedAt <= :end)
-          and (
-                :keyword is null
-                or cast(c.consultationId as string) like concat('%', :keyword, '%')
-                or lower(coalesce(cu.name, '')) like lower(concat('%', :keyword, '%'))
-                or lower(coalesce(r.summaryText, '')) like lower(concat('%', :keyword, '%'))
-              )
-        order by c.consultationId desc
-    """)
-    List<AdminConsultationListRowView> searchAdminConsultations(@Param("keyword") String keyword,
-                                                                @Param("start") Instant start,
-                                                                @Param("end") Instant end);
-
     List<Consultation> findTop5ByCustomerIdOrderByEndedAtDescConsultationIdDesc(Long customerId);
 
     List<Consultation> findAllByConsultationIdIn(java.util.Collection<Long> consultationIds);
+
+    // =========================
+    // Admin 조회 최적화 + 페이징
+    // =========================
+
+    @Query(
+        value = """
+            select
+                c.consultationId as consultationId,
+                c.customerId as customerId,
+                cu.name as customerName,
+                cast(c.productLineCode as string) as consultationCategory,
+                r.summaryText as summaryText,
+                c.agentId as agentId,
+                c.statusCode as statusCode,
+                c.startedAt as startedAt,
+                c.endedAt as endedAt,
+                c.parentConsultationId as parentConsultationId,
+                case when r.recordId is not null then true else false end as recordExists
+            from Consultation c
+            left join team.sangbu3jo.coremodule.customer.domain.Customer cu
+                on cu.customerId = c.customerId
+            left join team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord r
+                on r.consultationId = c.consultationId
+            where (:start is null or c.startedAt >= :start)
+              and (:end is null or c.startedAt <= :end)
+              and (
+                    :keyword is null
+                    or cast(c.consultationId as string) like concat('%', :keyword, '%')
+                    or lower(coalesce(cu.name, '')) like lower(concat('%', :keyword, '%'))
+                    or lower(coalesce(r.summaryText, '')) like lower(concat('%', :keyword, '%'))
+                  )
+            order by c.consultationId desc
+        """,
+        countQuery = """
+            select count(c)
+            from Consultation c
+            left join team.sangbu3jo.coremodule.customer.domain.Customer cu
+                on cu.customerId = c.customerId
+            left join team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord r
+                on r.consultationId = c.consultationId
+            where (:start is null or c.startedAt >= :start)
+              and (:end is null or c.startedAt <= :end)
+              and (
+                    :keyword is null
+                    or cast(c.consultationId as string) like concat('%', :keyword, '%')
+                    or lower(coalesce(cu.name, '')) like lower(concat('%', :keyword, '%'))
+                    or lower(coalesce(r.summaryText, '')) like lower(concat('%', :keyword, '%'))
+                  )
+        """
+    )
+    Page<AdminConsultationListRowView> searchAdminConsultations(@Param("keyword") String keyword,
+                                                                @Param("start") Instant start,
+                                                                @Param("end") Instant end,
+                                                                Pageable pageable);
 }

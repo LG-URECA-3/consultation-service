@@ -1,9 +1,10 @@
 package team.sangbu3jo.adminmodule.consultation.service;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Objects;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 import team.sangbu3jo.adminmodule.consultation.dto.AdminConsultationListResponseDto;
+import team.sangbu3jo.adminmodule.consultation.dto.AdminConsultationPageResponseDto;
 import team.sangbu3jo.adminmodule.consultation.enums.ConsultationTabType;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 import team.sangbu3jo.coremodule.consultation.repository.AdminConsultationListRowView;
@@ -23,20 +25,31 @@ public class AdminConsultationQueryService {
 
     private final ConsultationRepository consultationRepository;
 
-    public List<AdminConsultationListResponseDto> search(
+    public AdminConsultationPageResponseDto search(
             ConsultationTabType tab,
             Long loginUserId,
             String keyword,
             Instant startDate,
-            Instant endDate
+            Instant endDate,
+            Pageable pageable
     ) {
-        List<AdminConsultationListRowView> rows =
-                consultationRepository.searchAdminConsultations(normalizeKeyword(keyword), startDate, endDate);
+        Page<AdminConsultationListRowView> page =
+                consultationRepository.searchAdminConsultations(normalizeKeyword(keyword), startDate, endDate, pageable);
 
-        return rows.stream()
+        var filteredContent = page.getContent().stream()
                 .filter(row -> matchesTab(tab, row, loginUserId))
                 .map(this::toDto)
                 .toList();
+
+        return AdminConsultationPageResponseDto.builder()
+                .content(filteredContent)
+                .page(page.getNumber())
+                .size(page.getSize())
+                .totalElements(page.getTotalElements())
+                .totalPages(page.getTotalPages())
+                .first(page.isFirst())
+                .last(page.isLast())
+                .build();
     }
 
     private boolean matchesTab(ConsultationTabType tab, AdminConsultationListRowView row, Long loginUserId) {
