@@ -15,6 +15,19 @@
 
 ---
 
+## Swagger (API 문서)
+
+프로젝트는 Springdoc OpenAPI를 사용합니다. 각 모듈 실행 후 아래 링크에서 API 문서를 확인할 수 있습니다.
+
+
+| 모듈            | Swagger UI                                                                     |
+| ------------- | ------------------------------------------------------------------------------ |
+| api-module    | [http://localhost:8081/swagger-ui.html](http://localhost:8081/swagger-ui.html) |
+| admin-module  | [http://localhost:8082/swagger-ui.html](http://localhost:8082/swagger-ui.html) |
+| worker-module | [http://localhost:8083/swagger-ui.html](http://localhost:8083/swagger-ui.html) |
+
+---
+
 ## 실행 방법
 
 각 모듈별 `application-local.yml` 설정이 필요합니다. 아래 `application-local.yml.example` 파일을 복사해 `application-local.yml`로 저장한 뒤 로컬 환경에 맞게 정보를 수정하세요.
@@ -23,4 +36,3 @@
 - `api-module/src/main/resources/application-local.yml.example`
 - `admin-module/src/main/resources/application-local.yml.example`
 - `worker-module/src/main/resources/application-local.yml.example`
-

@@ -1,16 +1,20 @@
 name: Admin Module CI & ECR Deploy
 
 on:
-  # push:
-  #   branches: [ main ]
-  #   paths:
-  #     - 'admin-module/**'
-  #     - '.github/workflows/admin-module-ci.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'admin-module/**'
+      - '.github/workflows/admin-module-ci.yml'
   workflow_dispatch:
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
 
     env:
       JAVA_DISTRIBUTION: temurin
@@ -41,7 +45,8 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ap-northeast-2
 
       - name: Login to Amazon ECR
@@ -64,3 +69,15 @@ jobs:
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
                        -f admin-module/Dockerfile . --push
+
+      - name: Trigger CD (deploy admin via infra)
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+          repository: LG-URECA-3/consultation-infra # FIXME: 실제 org/repo 로 변경
+          event-type: deploy-module
+          client-payload: |
+            {
+              "module": "admin",
+              "image_tag": "${{ github.sha }}"
+            }

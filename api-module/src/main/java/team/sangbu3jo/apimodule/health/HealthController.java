@@ -37,7 +37,7 @@ public class HealthController {
     private final KafkaAdmin kafkaAdmin;
 
     @Operation(summary = "API 모듈 헬스 체크", description = "Redis, MySQL, Kafka 연결 상태를 확인합니다.")
-    @GetMapping
+    @GetMapping("/api/health")
     public ApiResponse<HealthCheckResponse> health() {
         Map<String, String> components = new LinkedHashMap<>();
 

@@ -2,15 +2,18 @@ spring:
   application:
     name: consultation-service
 
+  config:
+    import: 'aws-parameterstore:'
+
   # security:
   #   user:
   #     name: ${BASIC_AUTH_USERNAME}
   #     password: ${BASIC_AUTH_PASSWORD}
 
   datasource:
-    url: ${db.url}
-    username: ${db.user}
-    password: ${db.password}
+    url: ${db_url}
+    username: ${db_user}
+    password: ${db_password}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -27,21 +30,28 @@ spring:
 
   data:
     redis:
-      host: ${redis.host}
-      port: ${redis.port}
-      password: ${redis.password}
+      host: ${redis_host}
+      port: ${redis_port}
+      password: ${redis_password}
 
   kafka:
-    bootstrap-servers: ${kafka.bootstrap-servers}
+    bootstrap-servers: ${kafka_bootstrap_servers}
     consumer:
-      group-id: ${kafka.consumer-group-id}
-      auto-offset-reset: ${kafka.auto-offset-reset}
+      group-id: ${kafka_consumer_group_id}
+      auto-offset-reset: ${kafka_auto_offset_reset}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 server:
-  port: ${server.port.api}
+  port: ${server_port_api}
+
+aws:
+  paramstore:
+    enabled: true
+    prefix: /config
+    name: consultation-service
+    profile-separator: /
 
 app:
   auth:
@@ -53,4 +63,11 @@ app:
   crypto:
     aes-secret: ${aes_secret}
     hash-secret: ${hash_secret}
+
+# Swagger UI / api-docs 기본 경로를 /api 아래로
+springdoc:
+  api-docs:
+    path: /api/v3/api-docs
+  swagger-ui:
+    path: /api/swagger-ui.html
 

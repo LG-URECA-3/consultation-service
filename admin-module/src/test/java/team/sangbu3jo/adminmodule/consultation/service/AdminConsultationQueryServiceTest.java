@@ -5,7 +5,6 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,16 +15,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import team.sangbu3jo.adminmodule.consultation.dto.AdminConsultationListResponseDto;
 import team.sangbu3jo.adminmodule.consultation.enums.ConsultationTabType;
-import team.sangbu3jo.coremodule.consultation.domain.ChannelType;
-import team.sangbu3jo.coremodule.consultation.domain.Consultation;
-import team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
-import team.sangbu3jo.coremodule.consultation.domain.Priority;
-import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
-import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
+import team.sangbu3jo.coremodule.consultation.repository.AdminConsultationListRowView;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
-import team.sangbu3jo.coremodule.customer.domain.Customer;
-import team.sangbu3jo.coremodule.customer.repository.CustomerRepository;
 
 @ExtendWith(MockitoExtension.class)
 class AdminConsultationQueryServiceTest {
@@ -33,68 +25,64 @@ class AdminConsultationQueryServiceTest {
     @Mock
     private ConsultationRepository consultationRepository;
 
-    @Mock
-    private ConsultationRecordRepository consultationRecordRepository;
-
-    @Mock
-    private CustomerRepository customerRepository;
-
     @InjectMocks
     private AdminConsultationQueryService adminConsultationQueryService;
 
-    private Consultation myConsultation;
-    private Consultation reconsultation;
-    private Consultation doneWithoutRecord;
+    private AdminConsultationListRowView myConsultation;
+    private AdminConsultationListRowView reconsultation;
+    private AdminConsultationListRowView recordPending;
 
     @BeforeEach
     void setUp() {
-        myConsultation = Consultation.builder()
-                .consultationId(1L)
-                .customerId(100L)
-                .agentId(10L)
-                .channelCode(ChannelType.CALL)
-                .productLineCode(ProductLineCode.MOBILE)
-                .statusCode(ConsultationStatus.IN_PROGRESS)
-                .priorityCode(Priority.MID)
-                .startedAt(Instant.now())
-                .build();
+        Instant now = Instant.now();
 
-        reconsultation = Consultation.builder()
-                .consultationId(2L)
-                .customerId(101L)
-                .agentId(20L)
-                .channelCode(ChannelType.CALL)
-                .productLineCode(ProductLineCode.MOBILE)
-                .statusCode(ConsultationStatus.DONE)
-                .priorityCode(Priority.MID)
-                .parentConsultationId(1L)
-                .endedAt(Instant.now())
-                .build();
+        myConsultation = new AdminConsultationListRowViewImpl(
+                1L,
+                100L,
+                "홍길동",
+                "MOBILE",
+                "진행 중 상담",
+                10L,
+                ConsultationStatus.IN_PROGRESS,
+                now,
+                null,
+                null,
+                true
+        );
 
-        doneWithoutRecord = Consultation.builder()
-                .consultationId(3L)
-                .customerId(102L)
-                .agentId(30L)
-                .channelCode(ChannelType.CALL)
-                .productLineCode(ProductLineCode.MOBILE)
-                .statusCode(ConsultationStatus.DONE)
-                .priorityCode(Priority.MID)
-                .endedAt(Instant.now())
-                .build();
+        reconsultation = new AdminConsultationListRowViewImpl(
+                2L,
+                101L,
+                "김철수",
+                "MOBILE",
+                "재상담 요약",
+                20L,
+                ConsultationStatus.DONE,
+                now,
+                now,
+                1L,
+                true
+        );
+
+        recordPending = new AdminConsultationListRowViewImpl(
+                3L,
+                102L,
+                "이영희",
+                "MOBILE",
+                null,
+                30L,
+                ConsultationStatus.DONE,
+                now,
+                now,
+                null,
+                false
+        );
     }
 
     @Test
     void search_all_should_return_all_consultations() {
-        when(consultationRepository.search(null, null, null, null, null))
-                .thenReturn(List.of(myConsultation, reconsultation, doneWithoutRecord));
-
-        mockCustomer(100L, "홍길동");
-        mockCustomer(101L, "김철수");
-        mockCustomer(102L, "이영희");
-
-        mockRecord(1L, "진행 중 상담");
-        mockRecord(2L, "재상담 요약");
-        when(consultationRecordRepository.findByConsultationId(3L)).thenReturn(Optional.empty());
+        when(consultationRepository.searchAdminConsultations(null, null, null))
+                .thenReturn(List.of(myConsultation, reconsultation, recordPending));
 
         List<AdminConsultationListResponseDto> result =
                 adminConsultationQueryService.search(ConsultationTabType.ALL, 10L, null, null, null);
@@ -104,11 +92,8 @@ class AdminConsultationQueryServiceTest {
 
     @Test
     void search_my_should_return_only_my_consultations() {
-        when(consultationRepository.search(null, null, null, null, null))
-                .thenReturn(List.of(myConsultation, reconsultation, doneWithoutRecord));
-
-        mockCustomer(100L, "홍길동");
-        mockRecord(1L, "진행 중 상담");
+        when(consultationRepository.searchAdminConsultations(null, null, null))
+                .thenReturn(List.of(myConsultation, reconsultation, recordPending));
 
         List<AdminConsultationListResponseDto> result =
                 adminConsultationQueryService.search(ConsultationTabType.MY, 10L, null, null, null);
@@ -119,11 +104,8 @@ class AdminConsultationQueryServiceTest {
 
     @Test
     void search_reconsult_should_return_only_parent_consultation_exists() {
-        when(consultationRepository.search(null, null, null, null, null))
-                .thenReturn(List.of(myConsultation, reconsultation, doneWithoutRecord));
-
-        mockCustomer(101L, "김철수");
-        mockRecord(2L, "재상담 요약");
+        when(consultationRepository.searchAdminConsultations(null, null, null))
+                .thenReturn(List.of(myConsultation, reconsultation, recordPending));
 
         List<AdminConsultationListResponseDto> result =
                 adminConsultationQueryService.search(ConsultationTabType.RECONSULT, 10L, null, null, null);
@@ -134,33 +116,8 @@ class AdminConsultationQueryServiceTest {
 
     @Test
     void search_record_pending_should_return_done_without_record() {
-        when(consultationRepository.search(null, null, null, null, null))
-                .thenReturn(List.of(myConsultation, reconsultation, doneWithoutRecord));
-
-        // RECORD_PENDING 판별용: DONE + record 없음인 3번만 최종 남아야 함
-        // 2번은 DONE이지만 record가 있으므로 제외
-        when(consultationRecordRepository.findByConsultationId(2L))
-                .thenReturn(Optional.of(
-                        ConsultationRecord.builder()
-                                .consultationId(2L)
-                                .summaryText("재상담 요약")
-                                .build()
-                ));
-
-        when(consultationRecordRepository.findByConsultationId(3L))
-                .thenReturn(Optional.empty());
-
-        // 최종 DTO 변환 시 3번 customer만 필요
-        Customer customer = Customer.builder()
-                .customerId(102L)
-                .name("이영희")
-                .phoneHash("hash-102")
-                .addressHash("addr-102")
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
-                .build();
-
-        when(customerRepository.findById(102L)).thenReturn(Optional.of(customer));
+        when(consultationRepository.searchAdminConsultations(null, null, null))
+                .thenReturn(List.of(myConsultation, reconsultation, recordPending));
 
         List<AdminConsultationListResponseDto> result =
                 adminConsultationQueryService.search(ConsultationTabType.RECORD_PENDING, 10L, null, null, null);
@@ -169,26 +126,100 @@ class AdminConsultationQueryServiceTest {
         assertThat(result.get(0).getConsultationId()).isEqualTo(3L);
     }
 
-    private void mockCustomer(Long customerId, String name) {
-        Customer customer = Customer.builder()
-                .customerId(customerId)
-                .name(name)
-                .phoneHash("hash-" + customerId)
-                .addressHash("addr-" + customerId)
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
-                .build();
+    /**
+     * 테스트용 projection 구현체
+     */
+    private static class AdminConsultationListRowViewImpl implements AdminConsultationListRowView {
 
-        when(customerRepository.findById(customerId)).thenReturn(Optional.of(customer));
-    }
+        private final Long consultationId;
+        private final Long customerId;
+        private final String customerName;
+        private final String consultationCategory;
+        private final String summaryText;
+        private final Long agentId;
+        private final ConsultationStatus statusCode;
+        private final Instant startedAt;
+        private final Instant endedAt;
+        private final Long parentConsultationId;
+        private final Boolean recordExists;
 
-    private void mockRecord(Long consultationId, String summary) {
-        ConsultationRecord record = ConsultationRecord.builder()
-                .consultationId(consultationId)
-                .summaryText(summary)
-                .build();
+        public AdminConsultationListRowViewImpl(Long consultationId,
+                                                Long customerId,
+                                                String customerName,
+                                                String consultationCategory,
+                                                String summaryText,
+                                                Long agentId,
+                                                ConsultationStatus statusCode,
+                                                Instant startedAt,
+                                                Instant endedAt,
+                                                Long parentConsultationId,
+                                                Boolean recordExists) {
+            this.consultationId = consultationId;
+            this.customerId = customerId;
+            this.customerName = customerName;
+            this.consultationCategory = consultationCategory;
+            this.summaryText = summaryText;
+            this.agentId = agentId;
+            this.statusCode = statusCode;
+            this.startedAt = startedAt;
+            this.endedAt = endedAt;
+            this.parentConsultationId = parentConsultationId;
+            this.recordExists = recordExists;
+        }
 
-        when(consultationRecordRepository.findByConsultationId(consultationId))
-                .thenReturn(Optional.of(record));
+        @Override
+        public Long getConsultationId() {
+            return consultationId;
+        }
+
+        @Override
+        public Long getCustomerId() {
+            return customerId;
+        }
+
+        @Override
+        public String getCustomerName() {
+            return customerName;
+        }
+
+        @Override
+        public String getConsultationCategory() {
+            return consultationCategory;
+        }
+
+        @Override
+        public String getSummaryText() {
+            return summaryText;
+        }
+
+        @Override
+        public Long getAgentId() {
+            return agentId;
+        }
+
+        @Override
+        public ConsultationStatus getStatusCode() {
+            return statusCode;
+        }
+
+        @Override
+        public Instant getStartedAt() {
+            return startedAt;
+        }
+
+        @Override
+        public Instant getEndedAt() {
+            return endedAt;
+        }
+
+        @Override
+        public Long getParentConsultationId() {
+            return parentConsultationId;
+        }
+
+        @Override
+        public Boolean getRecordExists() {
+            return recordExists;
+        }
     }
 }
