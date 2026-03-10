@@ -74,14 +74,53 @@ public interface ConsultationApiDocs {
             CreateConsultationRequestDto request
     );
 
-    @Operation(summary = "상담 배정(수동)")
+    @Operation(
+            summary = "상담 배정(수동)",
+            description = """
+                    특정 상담을 현재 로그인한 상담사에게 배정합니다.
+                    - WAITING 상태인 상담만 배정할 수 있습니다.
+                    - 배정 성공 시 상태는 IN_PROGRESS로 변경됩니다.
+                    - 배정이 완료되면 대기열 및 캐시 데이터도 함께 정리됩니다.
+                    """
+    )
     @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "상담 배정 성공",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "상담 배정 성공",
+                                    value = """
+                                            {
+                                              "success": true,
+                                              "data": {
+                                                "consultationId": 11,
+                                                "agentId": 2001,
+                                                "statusCode": "IN_PROGRESS",
+                                                "startedAt": "2026-03-10T01:20:00Z"
+                                              },
+                                              "error": null
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
     ApiResponse<AssignResponseDto> assign(
             @Parameter(description = "배정할 상담 ID", example = "11")
             Long consultationId
     );
 
-    @Operation(summary = "상담 목록 조회")
+    @Operation(
+            summary = "상담 목록 조회",
+            description = """
+                    상담 목록을 조건별로 조회합니다.
+                    - 기간(startDate, endDate), 고객 ID, 상담사 ID, 상태로 필터링할 수 있습니다.
+                    - 조건이 없으면 전체 상담 목록을 최신순으로 조회합니다.
+                    """
+    )
     @SecurityRequirement(name = "bearerAuth")
     ApiResponse<List<ConsultationListResponseDto>> getConsultations(
             @Parameter(description = "조회 시작 일시(ISO-8601)", example = "2026-02-27T00:00:00Z")
@@ -100,22 +139,65 @@ public interface ConsultationApiDocs {
             ConsultationStatus status
     );
 
-    @Operation(summary = "상담 상세 조회")
+    @Operation(
+            summary = "상담 상세 조회",
+            description = """
+                    상담 상세 정보를 조회합니다.
+                    - 상담 기본 정보
+                    - 상담 메시지 목록
+                    - 요약(summary), 고객 요청, 상담사 조치 내용
+                    을 함께 반환합니다.
+                    """
+    )
     @SecurityRequirement(name = "bearerAuth")
     ApiResponse<ConsultationDetailResponseDto> getConsultationDetail(
             @Parameter(description = "상담 ID", example = "14")
             Long consultationId
     );
 
-    @Operation(summary = "대기 상담 목록 조회")
+    @Operation(
+            summary = "대기 상담 목록 조회",
+            description = """
+                    현재 대기열에 있는 상담 목록을 조회합니다.
+                    - Redis 대기열 순서를 기준으로 조회합니다.
+                    - 캐시 정보가 있으면 고객명/초기문의 등을 함께 반환합니다.
+                    - DB 상태가 WAITING이 아닌 상담은 조회 과정에서 대기열에서 정리될 수 있습니다.
+                    """
+    )
     @SecurityRequirement(name = "bearerAuth")
     ApiResponse<List<WaitingConsultationResponseDto>> getWaitingConsultations(
             @Parameter(description = "조회 개수", example = "20")
             int limit
     );
 
-    @Operation(summary = "대기 상담 수 조회")
+    @Operation(
+            summary = "대기 상담 수 조회",
+            description = """
+                    현재 Redis 대기열에 쌓여 있는 상담 건수를 조회합니다.
+                    """
+    )
     @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "대기 상담 수 조회 성공",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "대기 상담 수 조회 성공",
+                                    value = """
+                                            {
+                                              "success": true,
+                                              "data": {
+                                                "count": 7
+                                              },
+                                              "error": null
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
     ApiResponse<WaitingQueueCountResponseDto> getWaitingQueueCount();
 
     @Operation(
@@ -133,7 +215,110 @@ public interface ConsultationApiDocs {
             Long consultationId
     );
 
-    @Operation(summary = "가장 오래 기다린 상담 자동 매칭")
+    @Operation(
+            summary = "가장 오래 기다린 상담 자동 매칭",
+            description = """
+                    현재 대기열에서 가장 오래 기다린 상담 1건을 조회하여
+                    매칭 팝업에 보여줄 정보를 반환합니다.
+                    - 실제 배정(assign)까지 수행하지는 않습니다.
+                    - customerName, initialMessage, meta 정보가 함께 반환됩니다.
+                    """
+    )
     @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "자동 매칭 후보 조회 성공",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "자동 매칭 후보 조회 성공",
+                                    value = """
+                                            {
+                                              "success": true,
+                                              "data": {
+                                                "consultationId": 21,
+                                                "customerName": "김민수",
+                                                "initialMessage": "인터넷이 자꾸 끊겨요.",
+                                                "meta": {
+                                                  "channelCode": "CHAT",
+                                                  "productLineCode": "INTERNET",
+                                                  "priorityCode": "HIGH",
+                                                  "createdAt": "2026-03-10T00:55:00Z",
+                                                  "issueTypeId": 3
+                                                }
+                                              },
+                                              "error": null
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
     ApiResponse<MatchOldestResponseDto> matchOldest();
+
+    @Operation(
+            summary = "상담 종료",
+            description = """
+                    진행 중인 상담을 종료합니다.
+                    - IN_PROGRESS 상태인 상담만 종료할 수 있습니다.
+                    - 종료 시 finalResultCode와 endedAt이 저장됩니다.
+                    - 상담 종료 후 AI 후처리 상태를 PENDING으로 표시하고,
+                      outbox 이벤트를 저장하여 후속 비동기 처리로 연결합니다.
+                    - 오늘 처리 건수(todayDoneCount)도 함께 반환합니다.
+                    """
+    )
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "상담 종료 성공",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "상담 종료 성공",
+                                    value = """
+                                            {
+                                              "success": true,
+                                              "data": {
+                                                "consultationId": 21,
+                                                "statusCode": "DONE",
+                                                "finalResultCode": "DONE",
+                                                "endedAt": "2026-03-10T02:10:15Z",
+                                                "todayDoneCount": 5
+                                              },
+                                              "error": null
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    ApiResponse<EndConsultationResponseDto> endConsultation(
+            @Parameter(description = "종료할 상담 ID", example = "21")
+            Long consultationId,
+
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "상담 종료 요청 정보. finalResultCode가 없으면 기본값이 적용됩니다.",
+                    required = false,
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = {
+                                    @ExampleObject(
+                                            name = "상담 종료 요청",
+                                            value = """
+                                                    {
+                                                      "finalResultCode": "DONE"
+                                                    }
+                                                    """
+                                    ),
+                                    @ExampleObject(
+                                            name = "상담 종료 요청 바디 없음",
+                                            value = "{}"
+                                    )
+                            }
+                    )
+            )
+            EndConsultationRequest request
+    );
 }

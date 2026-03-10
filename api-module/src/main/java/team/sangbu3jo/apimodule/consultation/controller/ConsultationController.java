@@ -102,6 +102,7 @@ public class ConsultationController implements ConsultationApiDocs {
         return ApiResponse.ok(consultationService.matchOldest(agentId));
     }
 
+    @Override
     @PostMapping("/{consultationId}/end")
     public ApiResponse<EndConsultationResponseDto> endConsultation(
             @PathVariable Long consultationId,
