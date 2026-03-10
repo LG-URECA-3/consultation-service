@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
+import team.sangbu3jo.coremodule.consultation.domain.ConsultationResult;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 
 import java.time.Instant;
@@ -35,14 +36,16 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
     @Query("""
         update Consultation c
            set c.statusCode = :done,
+               c.finalResultCode = :finalResultCode,
                c.endedAt = :now
          where c.consultationId = :consultationId
            and c.statusCode = :inProgress
     """)
-    int completeIfInProgress(@Param("consultationId") Long consultationId,
-                             @Param("now") Instant now,
-                             @Param("inProgress") ConsultationStatus inProgress,
-                             @Param("done") ConsultationStatus done);
+    int endIfInProgress(@Param("consultationId") Long consultationId,
+                        @Param("finalResultCode") ConsultationResult finalResultCode,
+                        @Param("now") Instant now,
+                        @Param("inProgress") ConsultationStatus inProgress,
+                        @Param("done") ConsultationStatus done);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

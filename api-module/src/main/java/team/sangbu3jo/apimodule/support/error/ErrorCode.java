@@ -8,11 +8,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Schema(description = "공통 에러 응답")
 public enum ErrorCode {
-    
+
     INVALID_REQUEST(400, "INVALID_REQUEST", "요청 값이 올바르지 않습니다."),
-  
+
     CONSULTATION_NOT_FOUND(404, "CONSULTATION_NOT_FOUND", "상담을 찾을 수 없습니다."),
     CONSULTATION_ALREADY_ASSIGNED(409, "CONSULTATION_ALREADY_ASSIGNED", "이미 다른 상담사가 수락했습니다."),
+    CONSULTATION_END_FORBIDDEN(403, "CONSULTATION_END_FORBIDDEN", "해당 상담을 종료할 권한이 없습니다."),
     CUSTOMER_NOT_FOUND(404, "CUSTOMER_NOT_FOUND", "고객을 찾을 수 없습니다."),
 
     AUTH_INVALID_GOOGLE_TOKEN(401, "AUTH_001", "유효하지 않은 Google ID Token입니다."),
@@ -23,11 +24,9 @@ public enum ErrorCode {
     AUTH_EXPIRED_ACCESS_TOKEN(401, "AUTH_005", "Access Token이 만료되었습니다."),
     AUTH_INVALID_REFRESH_TOKEN(401, "AUTH_006", "유효하지 않은 Refresh Token입니다."),
     AUTH_EXPIRED_REFRESH_TOKEN(401, "AUTH_007", "Refresh Token이 만료되었습니다."),
-    AUTH_UNAUTHORIZED(401, "AUTH_007", "인증이 필요합니다."),
+    AUTH_UNAUTHORIZED(401, "AUTH_008", "인증이 필요합니다."),
 
-    // 대기 상담이 아예 없을 때
     NO_WAITING_CONSULTATION(404, "CONSULT_404", "대기 중인 상담이 없습니다."),
-    // 대기열에서 후보를 꺼냈지만(경쟁/데이터 불일치 등) 배정 가능한 상담을 찾지 못했을 때
     NO_ASSIGNABLE_CONSULTATION(409, "CONSULT_409", "배정 가능한 상담을 찾지 못했습니다. 다시 시도해주세요.");
 
     private final int httpStatus;
