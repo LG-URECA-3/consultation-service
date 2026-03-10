@@ -6,8 +6,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import team.sangbu3jo.coremodule.consultation.domain.*;
 import team.sangbu3jo.coremodule.consultation.repository.*;
+import team.sangbu3jo.coremodule.outbox.dto.ConsultationSummaryCompletedEventPayload;
 import team.sangbu3jo.workermodule.ai.dto.AiSummaryResult;
+import team.sangbu3jo.workermodule.outbox.service.WorkerOutboxEventService;
 
+import java.time.Instant;
 import java.util.List;
 
 @Slf4j
@@ -23,6 +26,7 @@ public class ConsultationSummaryService {
 
     private final GeminiService geminiService;
     private final SensitiveDataMaskingService maskingService;
+    private final WorkerOutboxEventService workerOutboxEventService;
 
     @Transactional
     public void processAndSaveSummary(Long consultationId) {
@@ -33,7 +37,6 @@ public class ConsultationSummaryService {
             throw new IllegalStateException("종료되지 않은 상담은 요약할 수 없습니다. consultationId=" + consultationId);
         }
 
-        // 1) 멱등성 방어: 이미 summary가 있으면 Gemini 재호출 안 함
         if (isAlreadySummarized(consultationId)) {
             log.info("이미 요약 완료된 상담입니다. Gemini 호출을 건너뜁니다. consultationId={}", consultationId);
             return;
@@ -52,7 +55,17 @@ public class ConsultationSummaryService {
         log.info("AI 요약 시작 consultationId={}", consultationId);
         AiSummaryResult result = geminiService.summarizeText(maskedConversation);
 
-        saveAiSummaryAndKeywords(consultationId, result.summary(), result.keywords());
+        ConsultationRecord savedRecord =
+                saveAiSummaryAndKeywords(consultationId, result.summary(), result.keywords());
+
+        ConsultationSummaryCompletedEventPayload payload =
+                new ConsultationSummaryCompletedEventPayload(
+                        consultationId,
+                        savedRecord.getRecordId(),
+                        Instant.now()
+                );
+
+        workerOutboxEventService.saveConsultationSummaryCompletedEvent(consultationId, payload);
     }
 
     private boolean isAlreadySummarized(Long consultationId) {
@@ -81,7 +94,7 @@ public class ConsultationSummaryService {
     }
 
     @Transactional
-    public void saveAiSummaryAndKeywords(Long consultationId, String summary, List<String> keywords) {
+    public ConsultationRecord saveAiSummaryAndKeywords(Long consultationId, String summary, List<String> keywords) {
         ConsultationRecord record = recordRepository.findByConsultationId(consultationId)
                 .orElseGet(() -> ConsultationRecord.builder()
                         .consultationId(consultationId)
@@ -93,7 +106,7 @@ public class ConsultationSummaryService {
 
         if (keywords == null || keywords.isEmpty()) {
             log.info("키워드 없음 consultationId={}", consultationId);
-            return;
+            return savedRecord;
         }
 
         for (String kwName : keywords) {
@@ -120,5 +133,6 @@ public class ConsultationSummaryService {
         }
 
         log.info("AI 요약 및 키워드 저장 완료 consultationId={}", consultationId);
+        return savedRecord;
     }
 }
