@@ -1,11 +1,11 @@
 name: Worker Module CI & ECR Deploy
 
 on:
-  # push:
-  #   branches: [ main ]
-  #   paths:
-  #     - 'worker-module/**'
-  #     - '.github/workflows/worker-module-ci.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'worker-module/**'
+      - '.github/workflows/worker-module-ci.yml'
   workflow_dispatch:
 
 jobs:
@@ -41,7 +41,8 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ap-northeast-2
 
       - name: Login to Amazon ECR
@@ -64,3 +65,15 @@ jobs:
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
                        -f worker-module/Dockerfile . --push
+
+      - name: Trigger CD (deploy worker via infra)
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+          repository: LG-URECA-3/consultation-infra # FIXME: 실제 org/repo 로 변경
+          event-type: deploy-module
+          client-payload: |
+            {
+              "module": "worker",
+              "image_tag": "${{ github.sha }}"
+            }

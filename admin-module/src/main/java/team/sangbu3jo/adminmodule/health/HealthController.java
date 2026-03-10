@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @RestController
 @RequiredArgsConstructor
 @Tag(name = "Health", description = "헬스 체크 API")
-@RequestMapping("/health")
+@RequestMapping("/admin/health")
 public class HealthController {
 
     private static final String STATUS_UP = "UP";
