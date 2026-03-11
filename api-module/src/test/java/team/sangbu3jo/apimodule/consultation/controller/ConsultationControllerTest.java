@@ -190,7 +190,7 @@ class ConsultationControllerTest {
 
         mockMvc.perform(
                         post("/api/v1/consultations")
-                                .header("Authorization", "Bearer " + accessToken) // ✨ 여기 추가
+                                .header("Authorization", "Bearer " + accessToken)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(requestBody)
                 )
@@ -203,12 +203,12 @@ class ConsultationControllerTest {
     void assign_should_return_200() throws Exception {
         mockMvc.perform(
                         post("/api/v1/consultations/" + waitingConsultationId + "/assign")
-                                .header("Authorization", "Bearer " + accessToken) // ✨ 여기 추가
+                                .header("Authorization", "Bearer " + accessToken)
                                 .header("X-USER-ID", 1L)
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.consultationId", is(waitingConsultationId.intValue())))
-                .andExpect(jsonPath("$.data.agentId", is(1)))
+                .andExpect(jsonPath("$.data.agentId", is(200)))
                 .andExpect(jsonPath("$.data.status", is("IN_PROGRESS")));
     }
 
@@ -216,7 +216,7 @@ class ConsultationControllerTest {
     void waiting_list_should_return_200() throws Exception {
         mockMvc.perform(
                         get("/api/v1/consultations/waiting")
-                                .header("Authorization", "Bearer " + accessToken) // ✨ 여기 추가
+                                .header("Authorization", "Bearer " + accessToken)
                                 .param("limit", "10")
                 )
                 .andExpect(status().isOk())

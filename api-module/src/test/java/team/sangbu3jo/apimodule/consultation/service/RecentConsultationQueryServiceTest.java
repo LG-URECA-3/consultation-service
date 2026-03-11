@@ -39,7 +39,6 @@ class RecentConsultationQueryServiceTest {
             System.out.println("----------------------------------");
         });
 
-        // 네가 준 데이터 기준이면 대체로 CALL / MOBILE / DONE 이어야 함
         assertThat(result.get(0).statusCode()).isEqualTo("DONE");
         assertThat(result.get(0).channelCode()).isEqualTo("CALL");
         assertThat(result.get(0).productLineCode()).isEqualTo("MOBILE");

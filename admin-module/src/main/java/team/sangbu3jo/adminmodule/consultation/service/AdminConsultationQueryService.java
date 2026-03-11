@@ -1,7 +1,6 @@
 package team.sangbu3jo.adminmodule.consultation.service;
 
 import java.time.Instant;
-import java.util.Objects;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -33,16 +32,42 @@ public class AdminConsultationQueryService {
             Instant endDate,
             Pageable pageable
     ) {
-        Page<AdminConsultationListRowView> page =
-                consultationRepository.searchAdminConsultations(normalizeKeyword(keyword), startDate, endDate, pageable);
+        boolean myOnly = false;
+        boolean reconsultOnly = false;
+        boolean recordPendingOnly = false;
 
-        var filteredContent = page.getContent().stream()
-                .filter(row -> matchesTab(tab, row, loginUserId))
-                .map(this::toDto)
-                .toList();
+        switch (tab) {
+            case ALL -> {
+            }
+            case MY -> {
+                if (loginUserId == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "MY 탭은 X-USER-ID 헤더가 필요합니다.");
+                }
+                myOnly = true;
+            }
+            case RECONSULT -> reconsultOnly = true;
+            case RECORD_PENDING -> recordPendingOnly = true;
+        }
+
+        Page<AdminConsultationListRowView> page =
+                consultationRepository.searchAdminConsultations(
+                        normalizeKeyword(keyword),
+                        startDate,
+                        endDate,
+                        loginUserId,
+                        myOnly,
+                        reconsultOnly,
+                        recordPendingOnly,
+                        ConsultationStatus.DONE,
+                        pageable
+                );
 
         return AdminConsultationPageResponseDto.builder()
-                .content(filteredContent)
+                .content(
+                        page.getContent().stream()
+                                .map(this::toDto)
+                                .toList()
+                )
                 .page(page.getNumber())
                 .size(page.getSize())
                 .totalElements(page.getTotalElements())
@@ -50,25 +75,6 @@ public class AdminConsultationQueryService {
                 .first(page.isFirst())
                 .last(page.isLast())
                 .build();
-    }
-
-    private boolean matchesTab(ConsultationTabType tab, AdminConsultationListRowView row, Long loginUserId) {
-        return switch (tab) {
-            case ALL -> true;
-
-            case MY -> {
-                if (loginUserId == null) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "MY 탭은 X-USER-ID 헤더가 필요합니다.");
-                }
-                yield Objects.equals(row.getAgentId(), loginUserId);
-            }
-
-            case RECONSULT -> row.getParentConsultationId() != null;
-
-            case RECORD_PENDING ->
-                    row.getStatusCode() == ConsultationStatus.DONE
-                            && Boolean.FALSE.equals(row.getRecordExists());
-        };
     }
 
     private AdminConsultationListResponseDto toDto(AdminConsultationListRowView row) {
