@@ -13,9 +13,9 @@ import lombok.RequiredArgsConstructor;
 import team.sangbu3jo.apimodule.consultation.cache.dto.ConsultationContextCacheDto;
 import team.sangbu3jo.apimodule.consultation.dto.*;
 import team.sangbu3jo.apimodule.consultation.event.ConsultationCreatedEvent;
-import team.sangbu3jo.apimodule.outbox.service.OutboxEventService;
 import team.sangbu3jo.apimodule.support.error.ApiException;
 import team.sangbu3jo.apimodule.support.error.ErrorCode;
+import team.sangbu3jo.apimodule.outbox.service.OutboxEventService;
 import team.sangbu3jo.coremodule.consultation.domain.*;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
@@ -37,13 +37,21 @@ public class ConsultationService {
     private final OutboxEventService outboxEventService;
     private final ConsultationAiProcessingService consultationAiProcessingService;
 
+
     private final DailyDoneCounterService dailyDoneCounterService;
 
+    /**
+     * 상담 접수 생성:
+     * - consultations에 WAITING으로 생성
+     * - initialMessage가 있으면 consultation_messages에 seq=1로 저장
+     * - 커밋 후 후속 처리(대기열 등록, 캐시 워밍)는 이벤트로 넘김
+     */
     @Transactional
     public CreateConsultationResponseDto create(CreateConsultationRequestDto req) {
         validateCreate(req);
 
         Instant now = Instant.now();
+
         Priority priority = (req.getPriority() == null) ? Priority.MID : req.getPriority();
 
         Consultation consultation = Consultation.builder()
@@ -63,6 +71,7 @@ public class ConsultationService {
 
         Consultation saved = consultationRepository.save(consultation);
 
+        // 초기 메시지 저장 (있으면)
         if (req.getInitialMessage() != null && !req.getInitialMessage().isBlank()) {
             Integer maxSeq = consultationMessageRepository.findMaxSeq(saved.getConsultationId());
             int nextSeq = (maxSeq == null ? 0 : maxSeq) + 1;
@@ -78,6 +87,7 @@ public class ConsultationService {
             consultationMessageRepository.save(msg);
         }
 
+        // 실제 후속 처리는 AFTER_COMMIT 리스너에서 수행
         eventPublisher.publishEvent(
                 new ConsultationCreatedEvent(saved.getConsultationId(), saved.getCustomerId())
         );
@@ -121,6 +131,7 @@ public class ConsultationService {
             );
         }
 
+        // assign 성공했으니 대기열에서 제거 (표시용 데이터 정리)
         try {
             consultationQueueService.removeWaitingConsultation(consultationId);
             consultationCacheService.evict(consultationId);
@@ -171,6 +182,7 @@ public class ConsultationService {
 
     @Transactional(readOnly = true)
     public ConsultationDetailResponseDto getConsultationDetail(Long consultationId) {
+
         Consultation consultation = consultationRepository.findById(consultationId)
                 .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
 
@@ -229,6 +241,7 @@ public class ConsultationService {
                 .map(c -> {
                     Long cid = c.getConsultationId();
 
+                    // 1) 큐에 있지만 DB상 WAITING이 아니면 큐 정리 + 제외
                     if (c.getStatusCode() != ConsultationStatus.WAITING) {
                         try {
                             consultationQueueService.removeWaitingConsultation(cid);
@@ -240,6 +253,7 @@ public class ConsultationService {
                         return null;
                     }
 
+                    // 2) 캐시 조회
                     ConsultationContextCacheDto context = null;
                     try {
                         context = consultationCacheService.getConsultationContext(cid);
@@ -247,22 +261,27 @@ public class ConsultationService {
                         log.warn("Cache read/deserialize failed. consultationId={}", cid, e);
                     }
 
+                    // 3) 캐시 없으면: DB 기준으로 판단
                     if (context == null) {
+                        // DB row 존재 + WAITING이면 => 캐시 warm-up 시도 후 다시 조회
                         try {
                             consultationCacheService.warmUpConsultationContext(cid, c.getCustomerId());
                             context = consultationCacheService.getConsultationContext(cid);
                         } catch (Exception e) {
+                            // warm-up 실패는 큐 제거 사유가 아님 (대기열은 유지)
                             log.warn("Cache warm-up failed (keep waiting queue). consultationId={}, customerId={}",
                                     cid, c.getCustomerId(), e);
-                            return null;
+                            return null; // null 필드 내려주기 싫으면 제외
                         }
 
+                        // warm-up 후에도 없으면(이상 케이스): 큐는 유지하되 응답에서는 제외
                         if (context == null) {
                             log.warn("Cache still missing after warm-up (keep waiting queue). consultationId={}", cid);
                             return null;
                         }
                     }
 
+                    // 4) DTO 구성
                     String customerName = (context.customer() != null) ? context.customer().name() : null;
 
                     String channelCode = c.getChannelCode() != null ? c.getChannelCode().name() : null;
@@ -300,6 +319,12 @@ public class ConsultationService {
         return new WaitingQueueCountResponseDto(count);
     }
 
+    /**
+     * 대기열 삭제:
+     * - Redis queue에서 제거
+     * - DB에서는 WAITING -> CANCELED 상태로 변경
+     * - cache도 함께 정리
+     */
     @Transactional
     public WaitingQueueRemoveResponseDto removeWaitingConsultation(Long consultationId) {
         Instant now = Instant.now();
@@ -344,15 +369,18 @@ public class ConsultationService {
 
     @Transactional(readOnly = true)
     public MatchOldestResponseDto matchOldest(Long agentId) {
+        // 1) 가장 오래된 대기 상담 ID 조회(큐에서 제거 X)
         Long consultationId = consultationQueueService.getOldestWaitingConsultation();
 
         if (consultationId == null) {
             throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION);
         }
 
+        // 2) DB에서 상담 조회
         Consultation c = consultationRepository.findById(consultationId)
                 .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
 
+        // 3) DB 상태가 WAITING 아니면(정합성 깨짐) -> 큐 정리 후 "없음" 처리
         if (c.getStatusCode() != ConsultationStatus.WAITING) {
             try {
                 consultationQueueService.removeWaitingConsultation(consultationId);
@@ -361,11 +389,14 @@ public class ConsultationService {
             throw new ApiException(ErrorCode.NO_WAITING_CONSULTATION);
         }
 
+        // 4) 팝업에 보여줄 데이터 만들기
+        // 캐시가 없으면 DB fallback + 캐시 재적재
         ConsultationContextCacheDto ctx = consultationCacheService.getOrLoad(consultationId);
 
         String customerName = (ctx != null && ctx.customer() != null) ? ctx.customer().name() : null;
         String initialMessage = (ctx != null) ? ctx.initialMessage() : null;
 
+        // 5) 확장 가능한 meta
         Map<String, Object> meta = Map.of(
                 "channelCode", c.getChannelCode() != null ? c.getChannelCode().name() : null,
                 "productLineCode", c.getProductLineCode() != null ? c.getProductLineCode().name() : null,
@@ -436,6 +467,16 @@ public class ConsultationService {
                 endedConsultation.getEndedAt(),
                 todayDoneCount
         );
+    }
+
+    private void validateEndable(Consultation consultation) {
+        if (consultation.getStatusCode() == ConsultationStatus.DONE) {
+            throw new IllegalStateException("이미 종료된 상담입니다. consultationId=" + consultation.getConsultationId());
+        }
+
+        if (consultation.getStatusCode() != ConsultationStatus.IN_PROGRESS) {
+            throw new IllegalStateException("진행 중인 상담만 종료할 수 있습니다. consultationId=" + consultation.getConsultationId());
+        }
     }
 
     private void validateEndAuthority(Consultation consultation, Long loginUserId) {

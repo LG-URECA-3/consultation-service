@@ -15,8 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
-import team.sangbu3jo.apimodule.outbox.service.OutboxEventService;
 import team.sangbu3jo.apimodule.consultation.dto.EndConsultationResponseDto;
+import team.sangbu3jo.apimodule.outbox.service.OutboxEventService;
 import team.sangbu3jo.apimodule.support.error.ApiException;
 import team.sangbu3jo.coremodule.consultation.domain.*;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
@@ -40,6 +40,7 @@ class ConsultationServiceCompleteTest {
 
     @Test
     void complete_when_in_progress_should_increment_today_counter() {
+        // given
         Long consultationId = 10L;
         Long loginUserId = 100L;
         Instant endedAt = Instant.parse("2026-03-10T10:00:00Z");
@@ -80,9 +81,11 @@ class ConsultationServiceCompleteTest {
 
         when(dailyDoneCounterService.incrementToday()).thenReturn(3L);
 
+        // when
         EndConsultationResponseDto response =
                 consultationService.endConsultation(consultationId, loginUserId, null);
 
+        // then
         assertThat(response.getConsultationId()).isEqualTo(consultationId);
         assertThat(response.getStatusCode()).isEqualTo("DONE");
         assertThat(response.getFinalResultCode()).isEqualTo("DONE");
@@ -95,6 +98,7 @@ class ConsultationServiceCompleteTest {
 
     @Test
     void complete_when_not_in_progress_should_not_increment_and_throw() {
+        // given
         Long consultationId = 11L;
         Long loginUserId = 100L;
 
@@ -122,6 +126,7 @@ class ConsultationServiceCompleteTest {
                 eq(ConsultationStatus.DONE)
         )).thenReturn(0);
 
+        // when + then
         assertThatThrownBy(() -> consultationService.endConsultation(consultationId, loginUserId, null))
                 .isInstanceOf(ApiException.class);
 

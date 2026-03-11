@@ -35,8 +35,8 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
         update Consultation c
-           set c.finalResultCode = :finalResultCode,
-               c.statusCode = :done,
+           set c.statusCode = :done,
+               c.finalResultCode = :finalResultCode,
                c.endedAt = :now
          where c.consultationId = :consultationId
            and c.statusCode = :inProgress
@@ -85,7 +85,7 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
     List<Consultation> findAllByConsultationIdIn(java.util.Collection<Long> consultationIds);
 
     // =========================
-    // Admin 조회 최적화 + 페이징 + 탭 필터 DB 처리
+    // Admin 조회 최적화 + 페이징
     // =========================
 
     @Query(
@@ -115,15 +115,6 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                     or lower(coalesce(cu.name, '')) like lower(concat('%', :keyword, '%'))
                     or lower(coalesce(r.summaryText, '')) like lower(concat('%', :keyword, '%'))
                   )
-              and (:myOnly = false or c.agentId = :loginUserId)
-              and (:reconsultOnly = false or c.parentConsultationId is not null)
-              and (
-                    :recordPendingOnly = false
-                    or (
-                        c.statusCode = :done
-                        and r.recordId is null
-                    )
-                  )
             order by c.consultationId desc
         """,
         countQuery = """
@@ -141,24 +132,10 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                     or lower(coalesce(cu.name, '')) like lower(concat('%', :keyword, '%'))
                     or lower(coalesce(r.summaryText, '')) like lower(concat('%', :keyword, '%'))
                   )
-              and (:myOnly = false or c.agentId = :loginUserId)
-              and (:reconsultOnly = false or c.parentConsultationId is not null)
-              and (
-                    :recordPendingOnly = false
-                    or (
-                        c.statusCode = :done
-                        and r.recordId is null
-                    )
-                  )
         """
     )
     Page<AdminConsultationListRowView> searchAdminConsultations(@Param("keyword") String keyword,
                                                                 @Param("start") Instant start,
                                                                 @Param("end") Instant end,
-                                                                @Param("loginUserId") Long loginUserId,
-                                                                @Param("myOnly") boolean myOnly,
-                                                                @Param("reconsultOnly") boolean reconsultOnly,
-                                                                @Param("recordPendingOnly") boolean recordPendingOnly,
-                                                                @Param("done") ConsultationStatus done,
                                                                 Pageable pageable);
 }
