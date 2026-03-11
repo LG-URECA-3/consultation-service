@@ -8,7 +8,7 @@ public class SecurityConstants {
             "/api/v3/api-docs/**",
             // 나중에 추가할 공개 API가 있다면 여기에만 한 줄 추가하면 됩니다!
             // "/api/v1/public/**"
-            "/api/v1/consultations/waiting/**",
+            //"/api/v1/consultations/waiting/**",
             "/api/health"
     };
 }

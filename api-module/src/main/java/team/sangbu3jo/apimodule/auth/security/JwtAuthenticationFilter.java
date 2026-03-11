@@ -62,6 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Claims claims = jwtProvider.parseClaims(token);
         String type = claims.get("type", String.class);
         if (!"access".equals(type)) {
+            log.warn("Token type is not access. type={}", type);
             filterChain.doFilter(request, response);
             return;
         }
@@ -69,6 +70,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Long userId = Long.valueOf(claims.getSubject());
         String email = claims.get("email", String.class);
         String role = claims.get("role", String.class);
+
+        log.info("JWT subject={}, type={}, email={}, role={}",
+                claims.getSubject(),
+                claims.get("type", String.class),
+                claims.get("email", String.class),
+                claims.get("role", String.class));
 
         AuthUser authUser = new AuthUser(userId, email, role);
 

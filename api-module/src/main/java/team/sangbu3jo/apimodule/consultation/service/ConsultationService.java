@@ -397,13 +397,13 @@ public class ConsultationService {
         String initialMessage = (ctx != null) ? ctx.initialMessage() : null;
 
         // 5) 확장 가능한 meta
-        Map<String, Object> meta = Map.of(
-                "channelCode", c.getChannelCode() != null ? c.getChannelCode().name() : null,
-                "productLineCode", c.getProductLineCode() != null ? c.getProductLineCode().name() : null,
-                "priorityCode", c.getPriorityCode() != null ? c.getPriorityCode().name() : null,
-                "createdAt", c.getCreatedAt(),
-                "issueTypeId", c.getIssueTypeId()
-        );
+
+        Map<String, Object> meta = new java.util.LinkedHashMap<>();
+        meta.put("channelCode", c.getChannelCode() != null ? c.getChannelCode().name() : null);
+        meta.put("productLineCode", c.getProductLineCode() != null ? c.getProductLineCode().name() : null);
+        meta.put("priorityCode", c.getPriorityCode() != null ? c.getPriorityCode().name() : null);
+        meta.put("createdAt", c.getCreatedAt());
+        meta.put("issueTypeId", c.getIssueTypeId());
 
         return MatchOldestResponseDto.of(consultationId, customerName, initialMessage, meta);
     }
