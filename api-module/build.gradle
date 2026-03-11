@@ -49,6 +49,9 @@ dependencies {
     // Source: https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-sts
     implementation 'com.amazonaws:aws-java-sdk-sts:1.12.797'
 
+	// Source: https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-actuator
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
 	// Google 로그인 (ID Token 검증용)
 	implementation 'com.google.api-client:google-api-client:2.6.0'
 	implementation 'com.google.http-client:google-http-client-gson:1.45.0'
