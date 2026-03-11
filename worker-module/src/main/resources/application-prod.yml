@@ -43,3 +43,8 @@ app:
     aes-secret: ${aes_secret}
     hash-secret: ${hash_secret}
 
+gemini:
+  api:
+    url: ${gemini_api_url}
+    key: ${gemini_api_key}
+
