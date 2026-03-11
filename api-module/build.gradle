@@ -45,7 +45,9 @@ dependencies {
 	
 	// AWS SSM Parameter Store (IRSA: v1 credential chain needs aws-java-sdk-sts for WebIdentityToken)
 	implementation 'io.awspring.cloud:spring-cloud-starter-aws-parameter-store-config:2.4.4' 
-	implementation 'software.amazon.awssdk:sts:2.41.28'
+    
+    // Source: https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-sts
+    implementation 'com.amazonaws:aws-java-sdk-sts:1.12.797'
 
 	// Google 로그인 (ID Token 검증용)
 	implementation 'com.google.api-client:google-api-client:2.6.0'
