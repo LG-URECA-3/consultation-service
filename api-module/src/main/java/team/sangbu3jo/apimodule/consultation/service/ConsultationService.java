@@ -36,7 +36,7 @@ public class ConsultationService {
     private final ConsultationCacheService consultationCacheService;
     private final OutboxEventService outboxEventService;
     private final ConsultationAiProcessingService consultationAiProcessingService;
-
+    private final CustomerLookupService customerLookupService;
 
     private final DailyDoneCounterService dailyDoneCounterService;
 
@@ -51,11 +51,15 @@ public class ConsultationService {
         validateCreate(req);
 
         Instant now = Instant.now();
+        Long resolvedCustomerId = customerLookupService.resolveCustomerId(
+                req.getCustomerName(),
+                req.getPhone()
+        );
 
         Priority priority = (req.getPriority() == null) ? Priority.MID : req.getPriority();
 
         Consultation consultation = Consultation.builder()
-                .customerId(req.getCustomerId())
+                .customerId(resolvedCustomerId)
                 .agentId(null)
                 .channelCode(req.getChannel())
                 .productLineCode(req.getProductLineCode())
@@ -71,7 +75,6 @@ public class ConsultationService {
 
         Consultation saved = consultationRepository.save(consultation);
 
-        // 초기 메시지 저장 (있으면)
         if (req.getInitialMessage() != null && !req.getInitialMessage().isBlank()) {
             Integer maxSeq = consultationMessageRepository.findMaxSeq(saved.getConsultationId());
             int nextSeq = (maxSeq == null ? 0 : maxSeq) + 1;
@@ -87,7 +90,6 @@ public class ConsultationService {
             consultationMessageRepository.save(msg);
         }
 
-        // 실제 후속 처리는 AFTER_COMMIT 리스너에서 수행
         eventPublisher.publishEvent(
                 new ConsultationCreatedEvent(saved.getConsultationId(), saved.getCustomerId())
         );
@@ -101,9 +103,18 @@ public class ConsultationService {
 
     private void validateCreate(CreateConsultationRequestDto req) {
         if (req == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
-        if (req.getCustomerId() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
+        if (req.getCustomerName() == null || req.getCustomerName().isBlank()) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST);
+        }
+        if (req.getPhone() == null || req.getPhone().isBlank()) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST);
+        }
         if (req.getChannel() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
         if (req.getProductLineCode() == null) throw new ApiException(ErrorCode.INVALID_REQUEST);
+    }
+
+    private boolean notBlank(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     @Transactional

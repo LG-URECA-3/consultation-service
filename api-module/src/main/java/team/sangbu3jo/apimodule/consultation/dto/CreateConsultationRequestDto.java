@@ -9,10 +9,12 @@ import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
 @Getter
 @NoArgsConstructor
 public class CreateConsultationRequestDto {
-    private Long customerId;
-    private ChannelType channel;               // CALL/CHAT/...
-    private ProductLineCode productLineCode;   // MOBILE/INTERNET/...
-    private Long issueTypeId;                  // optional
-    private Priority priority;                 // optional (default MID)
-    private String initialMessage;             // optional
+    private String customerName;
+    private String phone;
+
+    private ChannelType channel;
+    private ProductLineCode productLineCode;
+    private Long issueTypeId;
+    private Priority priority;
+    private String initialMessage;
 }

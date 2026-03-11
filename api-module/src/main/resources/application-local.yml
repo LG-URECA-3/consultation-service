@@ -54,4 +54,7 @@ app:
       secret: ${JWT_SECRET}
       access-token-exp-minutes: 60
       refresh-token-exp-days: 14
+  crypto:
+    aes-secret: ${AES_SECRET}
+    hash-secret: ${HASH_SECRET}
 
