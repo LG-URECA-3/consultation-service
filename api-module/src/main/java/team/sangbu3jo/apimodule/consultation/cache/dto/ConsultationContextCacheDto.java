@@ -19,7 +19,8 @@ public record ConsultationContextCacheDto(
             Integer age,
             Integer totalConsultCount,
             Instant lastConsultedAt,
-            String phoneMask
+            String phoneMask,
+            String emailMask
     ) {}
 
     public record RecentConsultationDto(

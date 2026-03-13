@@ -453,10 +453,16 @@ public class ConsultationService {
         }
 
         Consultation endedConsultation = consultationRepository.findById(consultationId)
-                .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+            .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
 
+        try {
+            consultationCacheService.evict(consultationId);
+        } catch (Exception e) {
+            log.warn("Failed to evict consultation cache after end. consultationId={}", consultationId, e);
+        }
+    
         consultationAiProcessingService.markPending(consultationId);
-
+    
         ConsultationCompletedEventPayload payload = new ConsultationCompletedEventPayload(
                 endedConsultation.getConsultationId(),
                 endedConsultation.getCustomerId(),

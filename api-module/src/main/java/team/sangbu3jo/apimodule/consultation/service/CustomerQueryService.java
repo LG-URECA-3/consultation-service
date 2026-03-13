@@ -13,28 +13,30 @@ public class CustomerQueryService {
 
     public ConsultationContextCacheDto.CustomerDto getCustomerSummary(Long customerId) {
 
-      return customerRepository.findById(customerId)
-          .map(customer -> new ConsultationContextCacheDto.CustomerDto(
-                  customer.getCustomerId(),
-                  customer.getName(),
-                  customer.getGrade() != null ? customer.getGrade().name() : null,
-                  customer.getGender() != null ? customer.getGender().name() : null,
-                  customer.getAge(),
-                  customer.getTotalConsultCount(),
-                  customer.getLastConsultedAt(),
-                  customer.getPhoneMask()
-          ))
-          .orElseGet(() -> 
-              new ConsultationContextCacheDto.CustomerDto(
-                  customerId,
-                  "신규 고객",
-                  null,
-                  null,
-                  null,
-                  0,
-                  null,
-                  null
-              )
-          );
-  }
+        return customerRepository.findById(customerId)
+                .map(customer -> new ConsultationContextCacheDto.CustomerDto(
+                        customer.getCustomerId(),
+                        customer.getName(),
+                        customer.getGrade() != null ? customer.getGrade().name() : null,
+                        customer.getGender() != null ? customer.getGender().name() : null,
+                        customer.getAge(),
+                        customer.getTotalConsultCount(),
+                        customer.getLastConsultedAt(),
+                        customer.getPhoneMask(),
+                        customer.getEmailMask()
+                ))
+                .orElseGet(() ->
+                        new ConsultationContextCacheDto.CustomerDto(
+                                customerId,
+                                "신규 고객",
+                                null,
+                                null,
+                                null,
+                                0,
+                                null,
+                                null,
+                                null
+                        )
+                );
+    }
 }
