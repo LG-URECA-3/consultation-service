@@ -59,6 +59,15 @@ public class Customer {
     @Column(name = "phone_mask")
     private String phoneMask;
 
+    @Column(name = "email_hash", unique = true)
+    private String emailHash;
+
+    @Column(name = "email_cipher")
+    private String emailCipher;
+
+    @Column(name = "email_mask")
+    private String emailMask;
+
     @Column(name = "address_hash", unique = true, nullable = false)
     private String addressHash;
 

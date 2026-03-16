@@ -1,6 +1,7 @@
 package team.sangbu3jo.adminmodule.consultation.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
@@ -91,8 +92,13 @@ class AdminConsultationQueryServiceTest {
         Page<AdminConsultationListRowView> page =
                 new PageImpl<>(List.of(myConsultation, reconsultation, recordPending), pageable, 3);
 
-        when(consultationRepository.searchAdminConsultations(isNull(), isNull(), isNull(), eq(pageable)))
-                .thenReturn(page);
+        when(consultationRepository.searchAdminConsultations(
+                isNull(), isNull(), isNull(),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(ConsultationStatus.DONE),
+                eq(pageable)
+        )).thenReturn(page);
 
         AdminConsultationPageResponseDto result =
                 adminConsultationQueryService.search(ConsultationTabType.ALL, 10L, null, null, null, pageable);
@@ -110,27 +116,37 @@ class AdminConsultationQueryServiceTest {
     void search_my_should_return_only_my_consultations() {
         Pageable pageable = PageRequest.of(0, 20);
         Page<AdminConsultationListRowView> page =
-                new PageImpl<>(List.of(myConsultation, reconsultation, recordPending), pageable, 3);
+                new PageImpl<>(List.of(myConsultation), pageable, 1);
 
-        when(consultationRepository.searchAdminConsultations(isNull(), isNull(), isNull(), eq(pageable)))
-                .thenReturn(page);
+        when(consultationRepository.searchAdminConsultations(
+                isNull(), isNull(), isNull(),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(ConsultationStatus.DONE),
+                eq(pageable)
+        )).thenReturn(page);
 
         AdminConsultationPageResponseDto result =
                 adminConsultationQueryService.search(ConsultationTabType.MY, 10L, null, null, null, pageable);
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getConsultationId()).isEqualTo(1L);
-        assertThat(result.getTotalElements()).isEqualTo(3); // DB page 기준 total
+        assertThat(result.getTotalElements()).isEqualTo(1);
     }
 
     @Test
     void search_reconsult_should_return_only_parent_consultation_exists() {
         Pageable pageable = PageRequest.of(0, 20);
         Page<AdminConsultationListRowView> page =
-                new PageImpl<>(List.of(myConsultation, reconsultation, recordPending), pageable, 3);
+                new PageImpl<>(List.of(reconsultation), pageable, 1);
 
-        when(consultationRepository.searchAdminConsultations(isNull(), isNull(), isNull(), eq(pageable)))
-                .thenReturn(page);
+        when(consultationRepository.searchAdminConsultations(
+                isNull(), isNull(), isNull(),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(ConsultationStatus.DONE),
+                eq(pageable)
+        )).thenReturn(page);
 
         AdminConsultationPageResponseDto result =
                 adminConsultationQueryService.search(ConsultationTabType.RECONSULT, 10L, null, null, null, pageable);
@@ -143,10 +159,15 @@ class AdminConsultationQueryServiceTest {
     void search_record_pending_should_return_done_without_record() {
         Pageable pageable = PageRequest.of(0, 20);
         Page<AdminConsultationListRowView> page =
-                new PageImpl<>(List.of(myConsultation, reconsultation, recordPending), pageable, 3);
+                new PageImpl<>(List.of(recordPending), pageable, 1);
 
-        when(consultationRepository.searchAdminConsultations(isNull(), isNull(), isNull(), eq(pageable)))
-                .thenReturn(page);
+        when(consultationRepository.searchAdminConsultations(
+                isNull(), isNull(), isNull(),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(ConsultationStatus.DONE),
+                eq(pageable)
+        )).thenReturn(page);
 
         AdminConsultationPageResponseDto result =
                 adminConsultationQueryService.search(ConsultationTabType.RECORD_PENDING, 10L, null, null, null, pageable);
@@ -161,8 +182,13 @@ class AdminConsultationQueryServiceTest {
         Page<AdminConsultationListRowView> page =
                 new PageImpl<>(List.of(myConsultation), pageable, 1);
 
-        when(consultationRepository.searchAdminConsultations(eq("홍길동"), isNull(), isNull(), eq(pageable)))
-                .thenReturn(page);
+        when(consultationRepository.searchAdminConsultations(
+                eq("홍길동"), isNull(), isNull(),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(ConsultationStatus.DONE),
+                eq(pageable)
+        )).thenReturn(page);
 
         AdminConsultationPageResponseDto result =
                 adminConsultationQueryService.search(ConsultationTabType.ALL, 10L, "  홍길동  ", null, null, pageable);
@@ -171,9 +197,6 @@ class AdminConsultationQueryServiceTest {
         assertThat(result.getContent().get(0).getCustomerName()).isEqualTo("홍길동");
     }
 
-    /**
-     * 테스트용 projection 구현체
-     */
     private static class AdminConsultationListRowViewImpl implements AdminConsultationListRowView {
 
         private final Long consultationId;

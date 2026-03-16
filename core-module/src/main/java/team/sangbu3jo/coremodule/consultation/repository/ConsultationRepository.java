@@ -13,10 +13,6 @@ import java.util.List;
 
 public interface ConsultationRepository extends JpaRepository<Consultation, Long> {
 
-    // =========================
-    // 상태 변경
-    // =========================
-
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
         update Consultation c
@@ -35,8 +31,8 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
         update Consultation c
-           set c.statusCode = :done,
-               c.finalResultCode = :finalResultCode,
+           set c.finalResultCode = :finalResultCode,
+               c.statusCode = :done,
                c.endedAt = :now
          where c.consultationId = :consultationId
            and c.statusCode = :inProgress
@@ -60,10 +56,6 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                         @Param("waiting") ConsultationStatus waiting,
                         @Param("canceled") ConsultationStatus canceled);
 
-    // =========================
-    // 일반 조회
-    // =========================
-
     @Query("""
         select c
           from Consultation c
@@ -83,10 +75,6 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
     List<Consultation> findTop5ByCustomerIdOrderByEndedAtDescConsultationIdDesc(Long customerId);
 
     List<Consultation> findAllByConsultationIdIn(java.util.Collection<Long> consultationIds);
-
-    // =========================
-    // Admin 조회 최적화 + 페이징
-    // =========================
 
     @Query(
         value = """
@@ -115,6 +103,15 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                     or lower(coalesce(cu.name, '')) like lower(concat('%', :keyword, '%'))
                     or lower(coalesce(r.summaryText, '')) like lower(concat('%', :keyword, '%'))
                   )
+              and (:myOnly = false or c.agentId = :loginUserId)
+              and (:reconsultOnly = false or c.parentConsultationId is not null)
+              and (
+                    :recordPendingOnly = false
+                    or (
+                        c.statusCode = :done
+                        and r.recordId is null
+                    )
+                  )
             order by c.consultationId desc
         """,
         countQuery = """
@@ -132,10 +129,24 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                     or lower(coalesce(cu.name, '')) like lower(concat('%', :keyword, '%'))
                     or lower(coalesce(r.summaryText, '')) like lower(concat('%', :keyword, '%'))
                   )
+              and (:myOnly = false or c.agentId = :loginUserId)
+              and (:reconsultOnly = false or c.parentConsultationId is not null)
+              and (
+                    :recordPendingOnly = false
+                    or (
+                        c.statusCode = :done
+                        and r.recordId is null
+                    )
+                  )
         """
     )
     Page<AdminConsultationListRowView> searchAdminConsultations(@Param("keyword") String keyword,
                                                                 @Param("start") Instant start,
                                                                 @Param("end") Instant end,
+                                                                @Param("loginUserId") Long loginUserId,
+                                                                @Param("myOnly") boolean myOnly,
+                                                                @Param("reconsultOnly") boolean reconsultOnly,
+                                                                @Param("recordPendingOnly") boolean recordPendingOnly,
+                                                                @Param("done") ConsultationStatus done,
                                                                 Pageable pageable);
 }

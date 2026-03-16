@@ -29,6 +29,7 @@ public class ConsultationCacheService {
     private final ConsultationMessageRepository consultationMessageRepository;
     private final CustomerQueryService customerQueryService;
     private final RecentConsultationQueryService recentConsultationQueryService;
+    private final KnowledgeBaseQueryService knowledgeBaseQueryService;
     private final StringRedisTemplate stringRedisTemplate;
     private final ObjectMapper objectMapper;
 
@@ -106,6 +107,9 @@ public class ConsultationCacheService {
         List<ConsultationContextCacheDto.RecentConsultationDto> recentConsultations =
                 recentConsultationQueryService.getRecentConsultations(customerId);
 
+        List<ConsultationContextCacheDto.FaqDto> faqList =
+                knowledgeBaseQueryService.getTopFaqs(consultation.getProductLineCode());
+
         String initialMessage = consultationMessageRepository
                 .findFirstByConsultationIdOrderByMessageSeqAsc(consultationId)
                 .map(ConsultationMessage::getContent)
@@ -128,6 +132,7 @@ public class ConsultationCacheService {
                 customer,
                 recentConsultations,
                 currentConsultation,
+                faqList,
                 initialMessage,
                 Instant.now()
         );
