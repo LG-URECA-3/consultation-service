@@ -1,0 +1,7 @@
+ALTER TABLE `consultation_tendency` 
+ADD COLUMN batch_status ENUM(
+'PENDING',
+'PROCESSING',
+'SUCCESS',
+'FAILED'
+) DEFAULT 'PENDING';
