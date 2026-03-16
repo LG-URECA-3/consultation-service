@@ -8,6 +8,7 @@ public record ConsultationContextCacheDto(
         CustomerDto customer,
         List<RecentConsultationDto> recentConsultations,
         CurrentConsultationDto currentConsultation,
+        List<FaqDto> faqList,
         String initialMessage,
         Instant warmedAt
 ) {
@@ -41,5 +42,12 @@ public record ConsultationContextCacheDto(
             String productLineCode,
             Long issueTypeId,
             String priorityCode
+    ) {}
+
+    public record FaqDto(
+            Long kbId,
+            String productLineCode,
+            String request,
+            String answer
     ) {}
 }

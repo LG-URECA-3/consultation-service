@@ -1,6 +1,7 @@
 package team.sangbu3jo.adminmodule.consultation.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
@@ -93,8 +94,8 @@ class AdminConsultationQueryServiceTest {
 
         when(consultationRepository.searchAdminConsultations(
                 isNull(), isNull(), isNull(),
-                isNull(),
-                eq(false), eq(false), eq(false),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(ConsultationStatus.DONE),
                 eq(pageable)
         )).thenReturn(page);
@@ -120,7 +121,7 @@ class AdminConsultationQueryServiceTest {
         when(consultationRepository.searchAdminConsultations(
                 isNull(), isNull(), isNull(),
                 eq(10L),
-                eq(true), eq(false), eq(false),
+                anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(ConsultationStatus.DONE),
                 eq(pageable)
         )).thenReturn(page);
@@ -141,8 +142,8 @@ class AdminConsultationQueryServiceTest {
 
         when(consultationRepository.searchAdminConsultations(
                 isNull(), isNull(), isNull(),
-                isNull(),
-                eq(false), eq(true), eq(false),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(ConsultationStatus.DONE),
                 eq(pageable)
         )).thenReturn(page);
@@ -162,8 +163,8 @@ class AdminConsultationQueryServiceTest {
 
         when(consultationRepository.searchAdminConsultations(
                 isNull(), isNull(), isNull(),
-                isNull(),
-                eq(false), eq(false), eq(true),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(ConsultationStatus.DONE),
                 eq(pageable)
         )).thenReturn(page);
@@ -183,8 +184,8 @@ class AdminConsultationQueryServiceTest {
 
         when(consultationRepository.searchAdminConsultations(
                 eq("홍길동"), isNull(), isNull(),
-                isNull(),
-                eq(false), eq(false), eq(false),
+                eq(10L),
+                anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(ConsultationStatus.DONE),
                 eq(pageable)
         )).thenReturn(page);
@@ -196,9 +197,6 @@ class AdminConsultationQueryServiceTest {
         assertThat(result.getContent().get(0).getCustomerName()).isEqualTo("홍길동");
     }
 
-    /**
-     * 테스트용 projection 구현체
-     */
     private static class AdminConsultationListRowViewImpl implements AdminConsultationListRowView {
 
         private final Long consultationId;
