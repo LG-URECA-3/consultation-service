@@ -20,13 +20,13 @@ public interface ConsultationApiDocs {
     @Operation(
             summary = "상담 생성",
             description = """
-                    고객의 상담 요청을 생성합니다.
-                    - 새 상담은 WAITING 상태로 저장됩니다.
-                    - initialMessage가 있으면 첫 상담 메시지도 함께 저장됩니다.
-                    - 커밋 이후 대기열 등록 및 후처리는 이벤트로 처리됩니다.
-                    """
+                고객의 상담 요청을 생성합니다.
+                - 고객 이름(customerName)과 연락처(phone)로 고객을 식별합니다.
+                - 새 상담은 WAITING 상태로 저장됩니다.
+                - initialMessage가 있으면 첫 상담 메시지도 함께 저장됩니다.
+                - 커밋 이후 대기열 등록 및 후처리는 이벤트로 처리됩니다.
+                """
     )
-    @SecurityRequirement(name = "bearerAuth")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
@@ -36,16 +36,16 @@ public interface ConsultationApiDocs {
                             examples = @ExampleObject(
                                     name = "상담 생성 성공",
                                     value = """
-                                            {
-                                              "success": true,
-                                              "data": {
-                                                "consultationId": 101,
-                                                "status": "WAITING",
-                                                "createdAt": "2026-03-03T02:13:21Z"
-                                              },
-                                              "error": null
-                                            }
-                                            """
+                                        {
+                                          "success": true,
+                                          "data": {
+                                            "consultationId": 101,
+                                            "status": "WAITING",
+                                            "createdAt": "2026-03-03T02:13:21Z"
+                                          },
+                                          "error": null
+                                        }
+                                        """
                             )
                     )
             )
@@ -59,15 +59,16 @@ public interface ConsultationApiDocs {
                             examples = @ExampleObject(
                                     name = "상담 생성 요청",
                                     value = """
-                                            {
-                                              "customerId": 1,
-                                              "channel": "CHAT",
-                                              "productLineCode": "MOBILE",
-                                              "issueTypeId": 1,
-                                              "priority": "MID",
-                                              "initialMessage": "상담 신청합니다."
-                                            }
-                                            """
+                                        {
+                                          "customerName": "이영희",
+                                          "phone": "010-1234-5001",
+                                          "channel": "CHAT",
+                                          "productLineCode": "MOBILE",
+                                          "issueTypeId": 1,
+                                          "priority": "MID",
+                                          "initialMessage": "기기변경 상담 신청합니다."
+                                        }
+                                        """
                             )
                     )
             )
