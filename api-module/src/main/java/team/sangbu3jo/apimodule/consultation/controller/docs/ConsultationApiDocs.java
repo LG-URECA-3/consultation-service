@@ -322,4 +322,59 @@ public interface ConsultationApiDocs {
             )
             EndConsultationRequest request
     );
+
+    @Operation(
+            summary = "FAQ 좋아요 피드백 반영",
+            description = """
+                    상담 과정에서 고객이 좋아요를 누른 FAQ들의 hit_count를 증가시킵니다.
+                    - 여러 개의 kbId를 한 번에 받을 수 있습니다.
+                    - 전달된 kbId 각각에 대해 knowledge_base.hit_count가 1씩 증가합니다.
+                    - 상담 맥락 API이므로 consultationId path를 사용합니다.
+                    """
+    )
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "FAQ 좋아요 반영 성공",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "FAQ 좋아요 반영 성공",
+                                    value = """
+                                            {
+                                              "success": true,
+                                              "data": {
+                                                "consultationId": 21,
+                                                "updatedKbIds": [3, 5, 8],
+                                                "updatedCount": 3
+                                              },
+                                              "error": null
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    ApiResponse<KnowledgeBaseFeedbackResponseDto> submitFaqFeedback(
+            @Parameter(description = "상담 ID", example = "21")
+            Long consultationId,
+
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "좋아요 처리할 FAQ kbId 목록",
+                    required = true,
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "FAQ 좋아요 요청",
+                                    value = """
+                                            {
+                                              "kbIds": [3, 5, 8]
+                                            }
+                                            """
+                            )
+                    )
+            )
+            KnowledgeBaseFeedbackRequestDto request
+    );
 }
