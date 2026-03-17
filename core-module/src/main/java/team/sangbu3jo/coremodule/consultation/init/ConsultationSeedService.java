@@ -21,29 +21,37 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import team.sangbu3jo.coremodule.consultation.domain.ChannelType;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
+import team.sangbu3jo.coremodule.consultation.domain.ConsultationEvent;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationRecord;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationResult;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
+import team.sangbu3jo.coremodule.consultation.domain.EventType;
+import team.sangbu3jo.coremodule.consultation.domain.IssueCategory;
+import team.sangbu3jo.coremodule.consultation.domain.IssueType;
+import team.sangbu3jo.coremodule.consultation.domain.Keyword;
+import team.sangbu3jo.coremodule.consultation.domain.Priority;
+import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
+import team.sangbu3jo.coremodule.consultation.domain.RecordKeyword;
+import team.sangbu3jo.coremodule.consultation.domain.SenderType;
+import team.sangbu3jo.coremodule.consultation.domain.SourceCode;
+import team.sangbu3jo.coremodule.consultation.domain.Team;
+import team.sangbu3jo.coremodule.consultation.domain.User;
+import team.sangbu3jo.coremodule.consultation.domain.UserRole;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationEventRepository;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
+import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
+import team.sangbu3jo.coremodule.consultation.repository.IssueTypeRepository;
+import team.sangbu3jo.coremodule.consultation.repository.KeywordRepository;
+import team.sangbu3jo.coremodule.consultation.repository.RecordKeywordRepository;
+import team.sangbu3jo.coremodule.consultation.repository.TeamRepository;
+import team.sangbu3jo.coremodule.consultation.repository.UserRepository;
 import team.sangbu3jo.coremodule.customer.domain.Customer;
 import team.sangbu3jo.coremodule.customer.domain.CustomerGender;
 import team.sangbu3jo.coremodule.customer.domain.CustomerGrade;
 import team.sangbu3jo.coremodule.customer.domain.CustomerGradeConverter;
-import team.sangbu3jo.coremodule.consultation.domain.IssueCategory;
-import team.sangbu3jo.coremodule.consultation.domain.IssueType;
-import team.sangbu3jo.coremodule.consultation.domain.Priority;
-import team.sangbu3jo.coremodule.consultation.domain.ProductLineCode;
-import team.sangbu3jo.coremodule.consultation.domain.SenderType;
-import team.sangbu3jo.coremodule.consultation.domain.Team;
-import team.sangbu3jo.coremodule.consultation.domain.User;
-import team.sangbu3jo.coremodule.consultation.domain.UserRole;
-import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
-import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
-import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 import team.sangbu3jo.coremodule.customer.repository.CustomerRepository;
-import team.sangbu3jo.coremodule.consultation.repository.IssueTypeRepository;
-import team.sangbu3jo.coremodule.consultation.repository.TeamRepository;
-import team.sangbu3jo.coremodule.consultation.repository.UserRepository;
 import team.sangbu3jo.coremodule.security.crypto.AesUtil;
 import team.sangbu3jo.coremodule.security.crypto.HashUtil;
 
@@ -66,6 +74,9 @@ public class ConsultationSeedService {
     private final ConsultationRepository consultationRepository;
     private final ConsultationMessageRepository consultationMessageRepository;
     private final ConsultationRecordRepository consultationRecordRepository;
+    private final KeywordRepository keywordRepository;
+    private final RecordKeywordRepository recordKeywordRepository;
+    private final ConsultationEventRepository consultationEventRepository;
     private final ObjectMapper objectMapper;
     private final Optional<SecretKey> aesSecretKey;
     private final Optional<String> hashSecret;
@@ -77,6 +88,9 @@ public class ConsultationSeedService {
                                   ConsultationRepository consultationRepository,
                                   ConsultationMessageRepository consultationMessageRepository,
                                   ConsultationRecordRepository consultationRecordRepository,
+                                  KeywordRepository keywordRepository,
+                                  RecordKeywordRepository recordKeywordRepository,
+                                  ConsultationEventRepository consultationEventRepository,
                                   ObjectMapper objectMapper,
                                   @Autowired(required = false) SecretKey aesSecretKey,
                                   @Value("${app.crypto.hash-secret:}") String hashSecret) {
@@ -87,6 +101,9 @@ public class ConsultationSeedService {
         this.consultationRepository = consultationRepository;
         this.consultationMessageRepository = consultationMessageRepository;
         this.consultationRecordRepository = consultationRecordRepository;
+        this.keywordRepository = keywordRepository;
+        this.recordKeywordRepository = recordKeywordRepository;
+        this.consultationEventRepository = consultationEventRepository;
         this.objectMapper = objectMapper;
         this.aesSecretKey = Optional.ofNullable(aesSecretKey);
         this.hashSecret = (hashSecret != null && !hashSecret.isBlank()) ? Optional.of(hashSecret) : Optional.empty();
@@ -253,6 +270,18 @@ public class ConsultationSeedService {
         }
     }
 
+    private Keyword getOrCreateKeyword(Map<String, Keyword> cache, String keywordName) {
+        Keyword cached = cache.get(keywordName);
+        if (cached != null) return cached;
+
+        Keyword keyword = keywordRepository.findByKeywordName(keywordName)
+            .orElseGet(() -> keywordRepository.save(Keyword.builder()
+                .keywordName(keywordName)
+                .build()));
+        cache.put(keywordName, keyword);
+        return keyword;
+    }
+
     @SuppressWarnings("unchecked")
     private void loadConsultationsAndMessages(Map<String, Customer> customerNameToEntity,
                                               Map<String, IssueType> issueTypeKeyToEntity,
@@ -261,13 +290,13 @@ public class ConsultationSeedService {
             new ClassPathResource(CONSULTATIONS_JSON).getInputStream(),
             new TypeReference<>() {});
         Instant now = Instant.now();
-        /** 메시지 간 시간 간격 (실제 채팅처럼 seq에 따라 순차 증가) */
         Duration messageInterval = Duration.ofSeconds(30);
+        Map<String, Keyword> keywordCache = new HashMap<>();
         int agentIndex = 0;
         for (Map<String, Object> c : list) {
             String customerName = (String) c.get("customer_name");
             String productLineCode = (String) c.get("product_line_code");
-            String categoryCode = (String) c.get("category_code");  // issue_types.category_code (이슈 대분류)
+            String categoryCode = (String) c.get("category_code");
             String issueTypeName = (String) c.get("issue_type_name");
             String channelCode = (String) c.get("channel_code");
             String statusCode = (String) c.get("status_code");
@@ -326,8 +355,10 @@ public class ConsultationSeedService {
             }
 
             String summary = (String) c.get("summary");
+            List<String> keywords = (List<String>) c.get("keywords");
+
             if (summary != null && !summary.isBlank()) {
-                consultationRecordRepository.save(ConsultationRecord.builder()
+                ConsultationRecord record = consultationRecordRepository.save(ConsultationRecord.builder()
                     .consultationId(consultation.getConsultationId())
                     .summaryText(summary)
                     .finalizedBy(agentId)
@@ -335,7 +366,37 @@ public class ConsultationSeedService {
                     .createdAt(now)
                     .updatedAt(now)
                     .build());
+
+                if (keywords != null && !keywords.isEmpty()) {
+                    for (String kw : keywords) {
+                        if (kw == null || kw.isBlank()) continue;
+                        Keyword keyword = getOrCreateKeyword(keywordCache, kw.trim());
+                        recordKeywordRepository.save(RecordKeyword.builder()
+                            .recordId(record.getRecordId())
+                            .keywordId(keyword.getKeywordId())
+                            .sourceCode(SourceCode.MANUAL)
+                            .weight(1.0f)
+                            .build());
+                    }
+                }
             }
+
+            Long consultationId = consultation.getConsultationId();
+            Instant assignedAt = consultationStart.minus(Duration.ofSeconds(5));
+            consultationEventRepository.save(ConsultationEvent.builder()
+                .consultationId(consultationId)
+                .eventType(EventType.ASSIGNED)
+                .actorId(agentId)
+                .createdAt(assignedAt)
+                .build());
+
+            Instant closedAt = consultationEnd.plus(Duration.ofSeconds(3));
+            consultationEventRepository.save(ConsultationEvent.builder()
+                .consultationId(consultationId)
+                .eventType(EventType.CLOSED)
+                .actorId(agentId)
+                .createdAt(closedAt)
+                .build());
         }
     }
 
