@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import team.sangbu3jo.apimodule.consultation.controller.docs.ConsultationApiDocs;
 import team.sangbu3jo.apimodule.consultation.dto.*;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
+import team.sangbu3jo.apimodule.consultation.service.KnowledgeBaseCommandService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 import team.sangbu3jo.apimodule.support.security.SecurityUtils;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
@@ -28,6 +28,7 @@ import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
 public class ConsultationController implements ConsultationApiDocs {
 
     private final ConsultationService consultationService;
+    private final KnowledgeBaseCommandService knowledgeBaseCommandService;
 
     @Override
     @PostMapping
@@ -45,7 +46,6 @@ public class ConsultationController implements ConsultationApiDocs {
         Long loginUserId = SecurityUtils.currentUserId();
         return ApiResponse.ok(consultationService.assign(consultationId, loginUserId));
     }
-
 
     @Override
     @GetMapping
@@ -116,6 +116,17 @@ public class ConsultationController implements ConsultationApiDocs {
                         loginUserId,
                         request != null ? request.getFinalResultCode() : null
                 )
+        );
+    }
+
+    @Override
+    @PostMapping("/{consultationId}/faq-feedback")
+    public ApiResponse<KnowledgeBaseFeedbackResponseDto> submitFaqFeedback(
+            @PathVariable Long consultationId,
+            @RequestBody KnowledgeBaseFeedbackRequestDto request
+    ) {
+        return ApiResponse.ok(
+                knowledgeBaseCommandService.increaseHitCounts(consultationId, request)
         );
     }
 }
