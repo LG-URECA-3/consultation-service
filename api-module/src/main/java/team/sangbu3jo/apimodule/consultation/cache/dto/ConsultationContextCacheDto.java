@@ -30,7 +30,11 @@ public record ConsultationContextCacheDto(
             String channelCode,
             String productLineCode,
             String summaryText,
-            Instant endedAt
+            Instant endedAt,
+            String priceSensitivity,
+            String decisionStyle,
+            String anxietyLevel,
+            String sentimentLabel
     ) {}
 
     public record CurrentConsultationDto(

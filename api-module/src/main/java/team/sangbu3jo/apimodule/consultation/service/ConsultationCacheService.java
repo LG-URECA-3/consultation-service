@@ -23,7 +23,7 @@ import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
 @RequiredArgsConstructor
 public class ConsultationCacheService {
 
-    private static final Duration TTL = Duration.ofMinutes(20);
+    private static final Duration TTL = Duration.ofHours(2);
 
     private final ConsultationRepository consultationRepository;
     private final ConsultationMessageRepository consultationMessageRepository;
