@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import team.sangbu3jo.apimodule.consultation.cache.dto.ConsultationContextCacheDto;
+import team.sangbu3jo.apimodule.consultation.cache.dto.FaqSessionCacheDto;
 import team.sangbu3jo.coremodule.consultation.domain.Consultation;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationMessage;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
@@ -85,7 +86,9 @@ public class ConsultationCacheService {
                             fresh.currentConsultation(),
                             existing.faqList(),
                             fresh.initialMessage(),
-                            fresh.warmedAt()
+                            fresh.warmedAt(),
+                            existing.faqAiAnswer(),
+                            existing.faqAiAnswerLiked()
                     );
                     stringRedisTemplate.opsForValue().set(key, toJson(merged), TTL);
                     return;
@@ -113,7 +116,7 @@ public class ConsultationCacheService {
         }
     }
 
-    public void updateFaqList(Long consultationId, List<ConsultationContextCacheDto.FaqDto> faqList) {
+    public void updateFaqList(Long consultationId, List<ConsultationContextCacheDto.FaqDto> faqList, String aiAnswer, Boolean aiAnswerLiked) {
         String key = buildKey(consultationId);
         try {
             String cached = stringRedisTemplate.opsForValue().get(key);
@@ -128,7 +131,9 @@ public class ConsultationCacheService {
                     existing.currentConsultation(),
                     faqList,
                     existing.initialMessage(),
-                    existing.warmedAt()
+                    existing.warmedAt(),
+                    aiAnswer != null ? aiAnswer : existing.faqAiAnswer(),
+                    aiAnswerLiked != null ? aiAnswerLiked : existing.faqAiAnswerLiked()
             );
             stringRedisTemplate.opsForValue().set(key, toJson(updated), TTL);
         } catch (Exception e) {
@@ -136,26 +141,25 @@ public class ConsultationCacheService {
         }
     }
 
-    public void storeFaqSession(String sessionId, List<ConsultationContextCacheDto.FaqDto> faqs) {
+    public void storeFaqSession(String sessionId, List<ConsultationContextCacheDto.FaqDto> faqs, String aiAnswer, Boolean aiAnswerLiked) {
         String key = "faq:session:" + sessionId;
         try {
-            stringRedisTemplate.opsForValue().set(key, toJson(faqs), Duration.ofHours(1));
+            stringRedisTemplate.opsForValue().set(key, toJson(new FaqSessionCacheDto(aiAnswer, aiAnswerLiked, faqs)), Duration.ofHours(1));
         } catch (Exception e) {
             log.warn("Failed to store faq session. key={}", key, e);
         }
     }
 
-    public List<ConsultationContextCacheDto.FaqDto> popFaqSession(String sessionId) {
+    public FaqSessionCacheDto popFaqSession(String sessionId) {
         String key = "faq:session:" + sessionId;
         try {
             String value = stringRedisTemplate.opsForValue().get(key);
             stringRedisTemplate.delete(key);
-            if (value == null || value.isBlank()) return List.of();
-            return objectMapper.readValue(value,
-                    objectMapper.getTypeFactory().constructCollectionType(List.class, ConsultationContextCacheDto.FaqDto.class));
+            if (value == null || value.isBlank()) return new FaqSessionCacheDto(null, null, List.of());
+            return objectMapper.readValue(value, FaqSessionCacheDto.class);
         } catch (Exception e) {
             log.warn("Failed to pop faq session. key={}", key, e);
-            return List.of();
+            return new FaqSessionCacheDto(null, null, List.of());
         }
     }
 
@@ -202,7 +206,9 @@ public class ConsultationCacheService {
                 currentConsultation,
                 faqList,
                 initialMessage,
-                Instant.now()
+                Instant.now(),
+                null,
+                null
         );
     }
 

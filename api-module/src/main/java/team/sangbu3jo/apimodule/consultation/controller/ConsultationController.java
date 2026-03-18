@@ -159,7 +159,7 @@ public class ConsultationController implements ConsultationApiDocs {
                         .map(f -> new ConsultationContextCacheDto.FaqDto(
                                 null, null, f.getQuestion(), f.getAnswer(), f.getLiked()))
                         .toList();
-        consultationCacheService.storeFaqSession(request.getSessionId(), faqDtos);
+        consultationCacheService.storeFaqSession(request.getSessionId(), faqDtos, request.getAiAnswer(), request.getAiAnswerLiked());
         return ApiResponse.ok(null);
     }
 

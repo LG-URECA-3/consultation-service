@@ -50,11 +50,11 @@ public class ConsultationWorkflowService {
         log.info("[FAQ] handleCreated faqSessionId={}, consultationId={}", faqSessionId, consultationId);
         if (faqSessionId != null && !faqSessionId.isBlank()) {
             try {
-                var faqs = consultationCacheService.popFaqSession(faqSessionId);
-                log.info("[FAQ] popFaqSession result size={}, sessionId={}", faqs.size(), faqSessionId);
-                if (!faqs.isEmpty()) {
-                    consultationCacheService.updateFaqList(consultationId, faqs);
-                    log.info("Linked faq session to consultation. consultationId={}, faqCount={}", consultationId, faqs.size());
+                var sessionData = consultationCacheService.popFaqSession(faqSessionId);
+                log.info("[FAQ] popFaqSession result size={}, sessionId={}", sessionData.faqs().size(), faqSessionId);
+                if (!sessionData.faqs().isEmpty()) {
+                    consultationCacheService.updateFaqList(consultationId, sessionData.faqs(), sessionData.aiAnswer(), sessionData.aiAnswerLiked());
+                    log.info("Linked faq session to consultation. consultationId={}, faqCount={}", consultationId, sessionData.faqs().size());
                 }
             } catch (Exception e) {
                 log.warn("Failed to link faq session after warmUp. consultationId={}, sessionId={}", consultationId, faqSessionId, e);

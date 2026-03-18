@@ -10,6 +10,8 @@ import lombok.NoArgsConstructor;
 public class FaqSessionRequestDto {
 
     private String sessionId;
+    private String aiAnswer;
+    private Boolean aiAnswerLiked;
     private List<FaqItem> faqs;
 
     @Getter

@@ -10,7 +10,9 @@ public record ConsultationContextCacheDto(
         CurrentConsultationDto currentConsultation,
         List<FaqDto> faqList,
         String initialMessage,
-        Instant warmedAt
+        Instant warmedAt,
+        String faqAiAnswer,
+        Boolean faqAiAnswerLiked
 ) {
     public record CustomerDto(
             Long customerId,

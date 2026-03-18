@@ -39,7 +39,7 @@ public class KnowledgeBaseCommandService {
                 .toList();
 
         try {
-            consultationCacheService.updateFaqList(consultationId, faqDtos);
+            consultationCacheService.updateFaqList(consultationId, faqDtos, null, null);
         } catch (Exception e) {
             log.warn("Failed to update faq list in cache. consultationId={}", consultationId, e);
         }
