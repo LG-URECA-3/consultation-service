@@ -56,6 +56,12 @@ public class ConsultationService {
                 req.getPhone()
         );
 
+        long waitingCount = consultationRepository.countByCustomerIdAndStatusCode(
+                resolvedCustomerId, ConsultationStatus.WAITING);
+        if (waitingCount > 0) {
+            throw new ApiException(ErrorCode.CONSULTATION_ALREADY_WAITING);
+        }
+
         Priority priority = (req.getPriority() == null) ? Priority.MID : req.getPriority();
 
         Consultation consultation = Consultation.builder()
