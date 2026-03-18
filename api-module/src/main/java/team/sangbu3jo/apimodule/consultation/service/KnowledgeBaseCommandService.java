@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import team.sangbu3jo.apimodule.consultation.cache.dto.ConsultationContextCacheDto;
 import team.sangbu3jo.apimodule.consultation.dto.KnowledgeBaseFeedbackRequestDto;
 import team.sangbu3jo.apimodule.consultation.dto.KnowledgeBaseFeedbackResponseDto;
 import team.sangbu3jo.apimodule.support.error.ApiException;
@@ -48,13 +49,21 @@ public class KnowledgeBaseCommandService {
             knowledgeBaseRepository.incrementHitCount(kbId);
         }
 
+        // 고객이 like한 FAQ만 Redis faqList에 업데이트 (DB 재조회 없이)
         try {
-            consultationCacheService.warmUpConsultationContext(
-                    consultationId,
-                    consultation.getCustomerId()
-            );
+            List<ConsultationContextCacheDto.FaqDto> likedFaqs = knowledgeBaseRepository.findAllById(kbIds)
+                    .stream()
+                    .map(kb -> new ConsultationContextCacheDto.FaqDto(
+                            kb.getKbId(),
+                            kb.getProductLineCode() != null ? kb.getProductLineCode().name() : null,
+                            kb.getRequest(),
+                            kb.getAnswer()
+                    ))
+                    .toList();
+
+            consultationCacheService.updateFaqList(consultationId, likedFaqs);
         } catch (Exception e) {
-            log.warn("Failed to warm consultation cache after faq feedback. consultationId={}", consultationId, e);
+            log.warn("Failed to update faq list in cache after faq feedback. consultationId={}", consultationId, e);
         }
 
         return new KnowledgeBaseFeedbackResponseDto(

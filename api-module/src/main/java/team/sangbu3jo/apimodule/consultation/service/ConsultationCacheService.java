@@ -91,6 +91,29 @@ public class ConsultationCacheService {
         }
     }
 
+    public void updateFaqList(Long consultationId, List<ConsultationContextCacheDto.FaqDto> faqList) {
+        String key = buildKey(consultationId);
+        try {
+            String cached = stringRedisTemplate.opsForValue().get(key);
+            ConsultationContextCacheDto existing = (cached != null && !cached.isBlank())
+                    ? objectMapper.readValue(cached, ConsultationContextCacheDto.class)
+                    : loadFromDb(consultationId);
+
+            ConsultationContextCacheDto updated = new ConsultationContextCacheDto(
+                    existing.consultationId(),
+                    existing.customer(),
+                    existing.recentConsultations(),
+                    existing.currentConsultation(),
+                    faqList,
+                    existing.initialMessage(),
+                    existing.warmedAt()
+            );
+            stringRedisTemplate.opsForValue().set(key, toJson(updated), TTL);
+        } catch (Exception e) {
+            log.warn("Failed to update faqList in cache. key={}", key, e);
+        }
+    }
+
     public void evict(Long consultationId) {
         stringRedisTemplate.delete(buildKey(consultationId));
     }
