@@ -14,7 +14,7 @@ public class AdminConsultationListResponseDto {
 
     private Long consultationId;
     private String customerName;
-    private String consultationCategory; // 우선 productLineCode 기준으로 내려줌
+    private String consultationCategory;
     private String summaryText;
     private Long agentId;
     private ConsultationStatus statusCode;
