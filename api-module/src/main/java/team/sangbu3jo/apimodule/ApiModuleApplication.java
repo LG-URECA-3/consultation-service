@@ -8,8 +8,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableScheduling
 @SpringBootApplication(scanBasePackages = {
-        "team.sangbu3jo.apimodule",   // 👈 1. API 모듈 스캔
-        "team.sangbu3jo.coremodule"   // 👈 2. Core 모듈 스캔
+        "team.sangbu3jo.apimodule",   // 1. API 모듈 스캔
+        "team.sangbu3jo.coremodule"   // 2. Core 모듈 스캔
 })
 @EnableJpaRepositories(basePackages = {
         "team.sangbu3jo.apimodule",
