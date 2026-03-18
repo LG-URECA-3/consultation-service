@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import team.sangbu3jo.apimodule.consultation.cache.dto.ConsultationContextCacheDto;
 import team.sangbu3jo.apimodule.consultation.dto.*;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
@@ -411,6 +412,12 @@ public interface ConsultationApiDocs {
                     )
             )
             EndConsultationRequest request
+    );
+
+    @Operation(summary = "상담 컨텍스트 조회", description = "캐시에서 상담 컨텍스트(고객 정보, 최근 상담 이력, FAQ 등)를 조회합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ApiResponse<ConsultationContextCacheDto> getConsultationContext(
+            @Parameter(description = "상담 ID") Long consultationId
     );
 
     @Operation(

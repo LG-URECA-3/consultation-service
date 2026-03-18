@@ -72,7 +72,12 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
                               @Param("start") Instant start,
                               @Param("end") Instant end);
 
-    List<Consultation> findTop5ByCustomerIdOrderByEndedAtDescConsultationIdDesc(Long customerId);
+    List<Consultation> findTop5ByCustomerIdAndStatusCodeOrderByEndedAtDescConsultationIdDesc(Long customerId, ConsultationStatus statusCode);
+
+    long countByCustomerIdAndStatusCode(Long customerId, ConsultationStatus statusCode);
+
+    @Query("select max(c.endedAt) from Consultation c where c.customerId = :customerId and c.statusCode = :statusCode")
+    java.util.Optional<Instant> findMaxEndedAtByCustomerIdAndStatusCode(@Param("customerId") Long customerId, @Param("statusCode") ConsultationStatus statusCode);
 
     List<Consultation> findAllByConsultationIdIn(java.util.Collection<Long> consultationIds);
 

@@ -14,8 +14,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
+import team.sangbu3jo.apimodule.consultation.cache.dto.ConsultationContextCacheDto;
 import team.sangbu3jo.apimodule.consultation.controller.docs.ConsultationApiDocs;
 import team.sangbu3jo.apimodule.consultation.dto.*;
+import team.sangbu3jo.apimodule.consultation.service.ConsultationCacheService;
 import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
 import team.sangbu3jo.apimodule.consultation.service.KnowledgeBaseCommandService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
@@ -30,6 +32,7 @@ public class ConsultationController implements ConsultationApiDocs {
 
     private final ConsultationService consultationService;
     private final KnowledgeBaseCommandService knowledgeBaseCommandService;
+    private final ConsultationCacheService consultationCacheService;
 
     @Override
     @PostMapping
@@ -136,6 +139,14 @@ public class ConsultationController implements ConsultationApiDocs {
                         request != null ? request.getFinalResultCode() : null
                 )
         );
+    }
+
+    @Override
+    @GetMapping("/{consultationId}/context")
+    public ApiResponse<ConsultationContextCacheDto> getConsultationContext(
+            @PathVariable(name = "consultationId") Long consultationId
+    ) {
+        return ApiResponse.ok(consultationCacheService.getOrLoad(consultationId));
     }
 
     @Override
