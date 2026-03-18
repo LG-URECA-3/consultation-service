@@ -259,6 +259,96 @@ public interface ConsultationApiDocs {
     ApiResponse<MatchOldestResponseDto> matchOldest();
 
     @Operation(
+            summary = "상담 메시지 전송",
+            description = """
+                    상담 중 메시지를 전송합니다.
+                    - senderType: AGENT 또는 CUSTOMER (SYSTEM은 불가)
+                    - AGENT: 상담 상태가 IN_PROGRESS일 때만 가능
+                    - CUSTOMER: 상담 상태가 DONE, CANCELED가 아니면 가능
+                    - senderType을 생략하면 AGENT로 처리됩니다.
+                    """
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "메시지 전송 성공",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "메시지 전송 성공",
+                                    value = """
+                                            {
+                                              "success": true,
+                                              "data": {
+                                                "consultationId": 10,
+                                                "messageId": 3,
+                                                "senderType": "AGENT",
+                                                "content": "안녕하세요, 무엇을 도와드릴까요?",
+                                                "messageSeq": 3,
+                                                "sentAt": "2026-03-18T01:00:00Z"
+                                              },
+                                              "error": null
+                                            }
+                                            """
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (빈 내용, 상태 불일치 등)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    value = """
+                                            {
+                                              "success": false,
+                                              "data": null,
+                                              "error": {
+                                                "code": "INVALID_REQUEST",
+                                                "message": "요청 값이 올바르지 않습니다.",
+                                                "details": {}
+                                              }
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    ApiResponse<SendConsultationMessageResponseDto> sendConsultationMessage(
+            @Parameter(description = "상담 ID", example = "10")
+            Long consultationId,
+
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "메시지 전송 요청",
+                    required = true,
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = {
+                                    @ExampleObject(
+                                            name = "상담사 메시지",
+                                            value = """
+                                                    {
+                                                      "content": "안녕하세요, 무엇을 도와드릴까요?",
+                                                      "senderType": "AGENT"
+                                                    }
+                                                    """
+                                    ),
+                                    @ExampleObject(
+                                            name = "고객 메시지",
+                                            value = """
+                                                    {
+                                                      "content": "요금제 변경 문의드립니다.",
+                                                      "senderType": "CUSTOMER"
+                                                    }
+                                                    """
+                                    )
+                            }
+                    )
+            )
+            SendConsultationMessageRequest request
+    );
+
+    @Operation(
             summary = "상담 종료",
             description = """
                     진행 중인 상담을 종료합니다.

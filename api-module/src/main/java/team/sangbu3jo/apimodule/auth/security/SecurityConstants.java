@@ -7,6 +7,7 @@ public class SecurityConstants {
             "/api/swagger-ui/**",
             "/api/v3/api-docs/**",
             "/api/v1/consultations",
+            "/api/v1/consultations/*/messages",
             // 나중에 추가할 공개 API가 있다면 여기에만 한 줄 추가하면 됩니다!
             // "/api/v1/public/**"
             //"/api/v1/consultations/waiting/**",

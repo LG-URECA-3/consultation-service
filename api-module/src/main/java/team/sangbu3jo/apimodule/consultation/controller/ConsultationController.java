@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,6 +20,7 @@ import team.sangbu3jo.apimodule.consultation.service.ConsultationService;
 import team.sangbu3jo.apimodule.support.api.ApiResponse;
 import team.sangbu3jo.apimodule.support.security.SecurityUtils;
 import team.sangbu3jo.coremodule.consultation.domain.ConsultationStatus;
+import team.sangbu3jo.coremodule.consultation.domain.SenderType;
 
 @RestController
 @RequiredArgsConstructor
@@ -71,6 +71,24 @@ public class ConsultationController implements ConsultationApiDocs {
             @PathVariable(name = "consultationId") Long consultationId
     ) {
         return ApiResponse.ok(consultationService.getConsultationDetail(consultationId));
+    }
+
+    @Override
+    @PostMapping("/{consultationId}/messages")
+    public ApiResponse<SendConsultationMessageResponseDto> sendConsultationMessage(
+            @PathVariable(name = "consultationId") Long consultationId,
+            @RequestBody(required = false) SendConsultationMessageRequest request
+    ) {
+        SenderType senderType = request != null ? request.getSenderType() : null;
+
+        return ApiResponse.ok(
+                consultationService.sendConsultationMessage(
+                        consultationId,
+                        null,
+                        request != null ? request.getContent() : null,
+                        senderType
+                )
+        );
     }
 
     @Override
