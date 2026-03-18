@@ -233,6 +233,61 @@ public class ConsultationService {
                 .build();
     }
 
+    @Transactional
+    public SendConsultationMessageResponseDto sendConsultationMessage(
+            Long consultationId,
+            Long loginUserId,
+            String content,
+            SenderType senderType
+    ) {
+        if (!notBlank(content)) {
+            throw new ApiException(
+                    ErrorCode.INVALID_REQUEST,
+                    Map.of("message", "메시지 내용은 필수입니다.")
+            );
+        }
+
+        Consultation consultation = consultationRepository.findById(consultationId)
+                .orElseThrow(() -> new ApiException(ErrorCode.CONSULTATION_NOT_FOUND));
+
+        SenderType resolvedSenderType = senderType != null ? senderType : SenderType.AGENT;
+
+        if (resolvedSenderType == SenderType.SYSTEM) {
+            throw new ApiException(
+                    ErrorCode.INVALID_REQUEST,
+                    Map.of("message", "SYSTEM 발신 메시지는 API로 등록할 수 없습니다.")
+            );
+        }
+
+        if (resolvedSenderType == SenderType.AGENT && loginUserId != null) {
+            validateMessageAuthority(consultation, loginUserId);
+        }
+
+        validateMessageStatus(consultation, resolvedSenderType);
+
+        Instant now = Instant.now();
+        int nextSeq = consultationMessageRepository.findMaxSeq(consultationId) + 1;
+
+        ConsultationMessage saved = consultationMessageRepository.save(
+                ConsultationMessage.builder()
+                        .consultationId(consultationId)
+                        .senderType(resolvedSenderType)
+                        .content(content.trim())
+                        .messageSeq(nextSeq)
+                        .sentAt(now)
+                        .build()
+        );
+
+        return new SendConsultationMessageResponseDto(
+                saved.getConsultationId(),
+                saved.getMessageId(),
+                saved.getSenderType() != null ? saved.getSenderType().name() : null,
+                saved.getContent(),
+                saved.getMessageSeq(),
+                saved.getSentAt()
+        );
+    }
+
     @Transactional(readOnly = true)
     public List<WaitingConsultationResponseDto> getWaitingConsultations(int limit) {
         List<Long> waitingIds = consultationQueueService.getWaitingConsultationIds(limit);
@@ -506,6 +561,37 @@ public class ConsultationService {
                             "agentId", consultation.getAgentId(),
                             "loginUserId", loginUserId
                     )
+            );
+        }
+    }
+
+    private void validateMessageAuthority(Consultation consultation, Long loginUserId) {
+        if (consultation.getAgentId() == null || !consultation.getAgentId().equals(loginUserId)) {
+            throw new ApiException(
+                    ErrorCode.CONSULTATION_END_FORBIDDEN,
+                    Map.of(
+                            "message", "해당 상담에 메시지를 등록할 권한이 없습니다.",
+                            "consultationId", consultation.getConsultationId(),
+                            "agentId", consultation.getAgentId(),
+                            "loginUserId", loginUserId
+                    )
+            );
+        }
+    }
+
+    private void validateMessageStatus(Consultation consultation, SenderType senderType) {
+        ConsultationStatus status = consultation.getStatusCode();
+
+        boolean invalidStatus = switch (senderType) {
+            case AGENT -> status != ConsultationStatus.IN_PROGRESS;
+            case CUSTOMER -> status == ConsultationStatus.DONE || status == ConsultationStatus.CANCELED;
+            case SYSTEM -> true;
+        };
+
+        if (invalidStatus) {
+            throw new ApiException(
+                    ErrorCode.INVALID_REQUEST,
+                    Map.of("currentStatus", status != null ? status.name() : null)
             );
         }
     }
