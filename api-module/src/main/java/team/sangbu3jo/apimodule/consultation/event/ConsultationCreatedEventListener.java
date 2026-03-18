@@ -22,7 +22,8 @@ public class ConsultationCreatedEventListener {
 
         consultationWorkflowService.handleCreated(
                 event.consultationId(),
-                event.customerId()
+                event.customerId(),
+                event.faqSessionId()
         );
     }
 }

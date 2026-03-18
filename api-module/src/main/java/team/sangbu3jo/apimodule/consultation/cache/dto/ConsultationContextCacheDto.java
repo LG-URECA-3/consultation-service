@@ -52,6 +52,7 @@ public record ConsultationContextCacheDto(
             Long kbId,
             String productLineCode,
             String request,
-            String answer
+            String answer,
+            Boolean customerLiked
     ) {}
 }

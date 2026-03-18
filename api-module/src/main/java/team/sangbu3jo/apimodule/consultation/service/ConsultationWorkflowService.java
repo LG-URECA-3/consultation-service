@@ -18,7 +18,7 @@ public class ConsultationWorkflowService {
     private final ConsultationCacheService consultationCacheService;
     private final ConsultationRepository consultationRepository;
 
-    public void handleCreated(Long consultationId, Long customerId) {
+    public void handleCreated(Long consultationId, Long customerId, String faqSessionId) {
         Instant createdAt = consultationRepository.findById(consultationId)
                 .map(Consultation::getCreatedAt)
                 .orElse(Instant.now());
@@ -44,11 +44,21 @@ public class ConsultationWorkflowService {
         } catch (Exception e) {
             log.error("Failed to warm consultation cache. consultationId={}, customerId={}",
                     consultationId, customerId, e);
+        }
 
-            // cache warm 실패는 허용
-            // - 상담 생성은 이미 성공
-            // - queue 등록도 성공
-            // - 이후 조회 시 Redis miss면 DB fallback으로 처리
+        // 3. warmUp 이후에 faq session 연결 (캐시가 이미 존재하므로 loadFromDb 불필요)
+        log.info("[FAQ] handleCreated faqSessionId={}, consultationId={}", faqSessionId, consultationId);
+        if (faqSessionId != null && !faqSessionId.isBlank()) {
+            try {
+                var faqs = consultationCacheService.popFaqSession(faqSessionId);
+                log.info("[FAQ] popFaqSession result size={}, sessionId={}", faqs.size(), faqSessionId);
+                if (!faqs.isEmpty()) {
+                    consultationCacheService.updateFaqList(consultationId, faqs);
+                    log.info("Linked faq session to consultation. consultationId={}, faqCount={}", consultationId, faqs.size());
+                }
+            } catch (Exception e) {
+                log.warn("Failed to link faq session after warmUp. consultationId={}, sessionId={}", consultationId, faqSessionId, e);
+            }
         }
     }
 }

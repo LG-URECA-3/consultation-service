@@ -29,7 +29,6 @@ public class ConsultationCacheService {
     private final ConsultationMessageRepository consultationMessageRepository;
     private final CustomerQueryService customerQueryService;
     private final RecentConsultationQueryService recentConsultationQueryService;
-    private final KnowledgeBaseQueryService knowledgeBaseQueryService;
     private final StringRedisTemplate stringRedisTemplate;
     private final ObjectMapper objectMapper;
 
@@ -69,12 +68,35 @@ public class ConsultationCacheService {
     }
 
     public void warmUpConsultationContext(Long consultationId, Long customerId) {
-        ConsultationContextCacheDto cacheDto = loadFromDb(consultationId);
-
         String key = buildKey(consultationId);
-        String value = toJson(cacheDto);
 
-        stringRedisTemplate.opsForValue().set(key, value, TTL);
+        // 이미 캐시가 있으면 faqList를 보존하면서 나머지만 갱신
+        try {
+            String cached = stringRedisTemplate.opsForValue().get(key);
+            if (cached != null && !cached.isBlank()) {
+                ConsultationContextCacheDto existing = objectMapper.readValue(cached, ConsultationContextCacheDto.class);
+                if (existing.faqList() != null && !existing.faqList().isEmpty()) {
+                    // 고객 FAQ 피드백 데이터가 있으면 그대로 유지
+                    ConsultationContextCacheDto fresh = loadFromDb(consultationId);
+                    ConsultationContextCacheDto merged = new ConsultationContextCacheDto(
+                            fresh.consultationId(),
+                            fresh.customer(),
+                            fresh.recentConsultations(),
+                            fresh.currentConsultation(),
+                            existing.faqList(),
+                            fresh.initialMessage(),
+                            fresh.warmedAt()
+                    );
+                    stringRedisTemplate.opsForValue().set(key, toJson(merged), TTL);
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("warmUp: failed to read existing cache, overwriting. key={}", key, e);
+        }
+
+        ConsultationContextCacheDto cacheDto = loadFromDb(consultationId);
+        stringRedisTemplate.opsForValue().set(key, toJson(cacheDto), TTL);
     }
 
     public ConsultationContextCacheDto getConsultationContext(Long consultationId) {
@@ -114,6 +136,29 @@ public class ConsultationCacheService {
         }
     }
 
+    public void storeFaqSession(String sessionId, List<ConsultationContextCacheDto.FaqDto> faqs) {
+        String key = "faq:session:" + sessionId;
+        try {
+            stringRedisTemplate.opsForValue().set(key, toJson(faqs), Duration.ofHours(1));
+        } catch (Exception e) {
+            log.warn("Failed to store faq session. key={}", key, e);
+        }
+    }
+
+    public List<ConsultationContextCacheDto.FaqDto> popFaqSession(String sessionId) {
+        String key = "faq:session:" + sessionId;
+        try {
+            String value = stringRedisTemplate.opsForValue().get(key);
+            stringRedisTemplate.delete(key);
+            if (value == null || value.isBlank()) return List.of();
+            return objectMapper.readValue(value,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, ConsultationContextCacheDto.FaqDto.class));
+        } catch (Exception e) {
+            log.warn("Failed to pop faq session. key={}", key, e);
+            return List.of();
+        }
+    }
+
     public void evict(Long consultationId) {
         stringRedisTemplate.delete(buildKey(consultationId));
     }
@@ -130,8 +175,8 @@ public class ConsultationCacheService {
         List<ConsultationContextCacheDto.RecentConsultationDto> recentConsultations =
                 recentConsultationQueryService.getRecentConsultations(customerId);
 
-        List<ConsultationContextCacheDto.FaqDto> faqList =
-                knowledgeBaseQueryService.getTopFaqs(consultation.getProductLineCode());
+        // faqList는 고객이 상담 전 FAQ 피드백 제출 시 updateFaqList()로 채워짐
+        List<ConsultationContextCacheDto.FaqDto> faqList = List.of();
 
         String initialMessage = consultationMessageRepository
                 .findFirstByConsultationIdOrderByMessageSeqAsc(consultationId)

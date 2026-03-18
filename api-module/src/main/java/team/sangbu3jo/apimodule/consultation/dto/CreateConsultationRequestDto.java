@@ -17,4 +17,5 @@ public class CreateConsultationRequestDto {
     private Long issueTypeId;
     private Priority priority;
     private String initialMessage;
+    private String faqSessionId;
 }

@@ -102,8 +102,10 @@ public class ConsultationService {
             consultationMessageRepository.save(msg);
         }
 
+        log.info("[FAQ] create() received faqSessionId={}, consultationId={}", req.getFaqSessionId(), saved.getConsultationId());
+
         eventPublisher.publishEvent(
-                new ConsultationCreatedEvent(saved.getConsultationId(), saved.getCustomerId())
+                new ConsultationCreatedEvent(saved.getConsultationId(), saved.getCustomerId(), req.getFaqSessionId())
         );
 
         return new CreateConsultationResponseDto(
@@ -157,7 +159,7 @@ public class ConsultationService {
         // assign 성공했으니 대기열에서 제거 (표시용 데이터 정리)
         try {
             consultationQueueService.removeWaitingConsultation(consultationId);
-            consultationCacheService.evict(consultationId);
+//            consultationCacheService.evict(consultationId);
         } catch (Exception e) {
             log.error("Failed to remove waiting consultation from queue. consultationId={}", consultationId, e);
         }

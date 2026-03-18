@@ -149,6 +149,20 @@ public class ConsultationController implements ConsultationApiDocs {
         return ApiResponse.ok(consultationCacheService.getOrLoad(consultationId));
     }
 
+    @PostMapping("/faq-sessions")
+    public ApiResponse<Void> storeFaqSession(
+            @RequestBody FaqSessionRequestDto request
+    ) {
+        List<ConsultationContextCacheDto.FaqDto> faqDtos = request.getFaqs() == null
+                ? List.of()
+                : request.getFaqs().stream()
+                        .map(f -> new ConsultationContextCacheDto.FaqDto(
+                                null, null, f.getQuestion(), f.getAnswer(), f.getLiked()))
+                        .toList();
+        consultationCacheService.storeFaqSession(request.getSessionId(), faqDtos);
+        return ApiResponse.ok(null);
+    }
+
     @Override
     @PostMapping("/{consultationId}/faq-feedback")
     public ApiResponse<KnowledgeBaseFeedbackResponseDto> submitFaqFeedback(
@@ -156,7 +170,7 @@ public class ConsultationController implements ConsultationApiDocs {
             @RequestBody KnowledgeBaseFeedbackRequestDto request
     ) {
         return ApiResponse.ok(
-                knowledgeBaseCommandService.increaseHitCounts(consultationId, request)
+                knowledgeBaseCommandService.saveFaqFeedback(consultationId, request)
         );
     }
 }

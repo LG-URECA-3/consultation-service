@@ -26,7 +26,8 @@ public class KnowledgeBaseQueryService {
                         kb.getKbId(),
                         kb.getProductLineCode() != null ? kb.getProductLineCode().name() : null,
                         kb.getRequest(),
-                        kb.getAnswer()
+                        kb.getAnswer(),
+                        null
                 ))
                 .toList();
     }
