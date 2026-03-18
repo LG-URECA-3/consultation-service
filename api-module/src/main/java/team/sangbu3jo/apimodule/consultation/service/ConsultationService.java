@@ -20,6 +20,7 @@ import team.sangbu3jo.coremodule.consultation.domain.*;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationMessageRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRecordRepository;
 import team.sangbu3jo.coremodule.consultation.repository.ConsultationRepository;
+import team.sangbu3jo.coremodule.customer.repository.CustomerRepository;
 import team.sangbu3jo.coremodule.outbox.dto.ConsultationCompletedEventPayload;
 
 @Slf4j
@@ -30,6 +31,7 @@ public class ConsultationService {
     private final ConsultationRepository consultationRepository;
     private final ConsultationMessageRepository consultationMessageRepository;
     private final ConsultationRecordRepository consultationRecordRepository;
+    private final CustomerRepository customerRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     private final ConsultationQueueService consultationQueueService;
@@ -188,14 +190,25 @@ public class ConsultationService {
 
                     String summaryStatus = (record != null) ? "DONE" : "PENDING";
 
+                    String customerName = customerRepository.findById(c.getCustomerId())
+                            .map(customer -> customer.getName())
+                            .orElse(null);
+
+                    String firstMessage = consultationMessageRepository
+                            .findFirstByConsultationIdOrderByMessageSeqAsc(c.getConsultationId())
+                            .map(msg -> msg.getContent())
+                            .orElse(null);
+
                     return ConsultationListResponseDto.builder()
                             .consultationId(c.getConsultationId())
                             .customerId(c.getCustomerId())
+                            .customerName(customerName)
                             .agentId(c.getAgentId())
                             .channelCode(c.getChannelCode())
                             .productLineCode(c.getProductLineCode())
                             .statusCode(c.getStatusCode())
                             .summaryText(record != null ? record.getSummaryText() : null)
+                            .firstMessage(firstMessage)
                             .startedAt(c.getStartedAt())
                             .endedAt(c.getEndedAt())
                             .summaryStatus(summaryStatus)

@@ -16,14 +16,16 @@ public class ConsultationListResponseDto {
 
     private Long consultationId;
     private Long customerId;
+    private String customerName;
     private Long agentId;
 
     private ChannelType channelCode;
     private ProductLineCode productLineCode;
     private ConsultationStatus statusCode;
 
-    // 목록에서는 요약만 보여주기
+    // 목록에서는 요약 또는 첫 메시지 보여주기
     private String summaryText;
+    private String firstMessage;
 
     // startedAt 기준으로 기간 조회하니 그대로 내려줌
     private Instant startedAt;
