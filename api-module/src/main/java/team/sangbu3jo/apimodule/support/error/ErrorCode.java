@@ -28,7 +28,8 @@ public enum ErrorCode {
 
     NO_WAITING_CONSULTATION(404, "CONSULT_404", "대기 중인 상담이 없습니다."),
     NO_ASSIGNABLE_CONSULTATION(409, "CONSULT_409", "배정 가능한 상담을 찾지 못했습니다. 다시 시도해주세요."),
-    CONSULTATION_ALREADY_WAITING(409, "CONSULT_DUPLICATE", "이미 대기 중인 상담이 있습니다.");
+    CONSULTATION_ALREADY_WAITING(409, "CONSULT_DUPLICATE", "이미 대기 중인 상담이 있습니다."),
+    CONSULTATION_ALREADY_IN_PROGRESS(409, "CONSULT_DUPLICATE_IN_PROGRESS", "이미 진행 중인 상담이 있습니다.");
 
     private final int httpStatus;
     private final String code;

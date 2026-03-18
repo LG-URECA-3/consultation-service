@@ -62,6 +62,12 @@ public class ConsultationService {
             throw new ApiException(ErrorCode.CONSULTATION_ALREADY_WAITING);
         }
 
+        long inProgressCount = consultationRepository.countByCustomerIdAndStatusCode(
+                resolvedCustomerId, ConsultationStatus.IN_PROGRESS);
+        if (inProgressCount > 0) {
+            throw new ApiException(ErrorCode.CONSULTATION_ALREADY_IN_PROGRESS);
+        }
+
         Priority priority = (req.getPriority() == null) ? Priority.MID : req.getPriority();
 
         Consultation consultation = Consultation.builder()
