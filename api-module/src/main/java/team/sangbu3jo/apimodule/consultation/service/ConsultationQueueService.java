@@ -49,8 +49,16 @@ public class ConsultationQueueService {
 
     public void enqueueWaitingConsultation(Long consultationId, Instant createdAt) {
         if (consultationId == null) throw new IllegalArgumentException("consultationId must not be null");
-        double score = (createdAt != null ? createdAt.toEpochMilli() : Instant.now().toEpochMilli());
+
+        // 현재 큐의 최소 score를 조회해서 그보다 1 낮게 설정 → 항상 맨 앞에 위치
+        Set<ZSetOperations.TypedTuple<String>> minSet =
+                stringRedisTemplate.opsForZSet().rangeWithScores(WAITING_QUEUE_KEY, 0, 0);
+        double score = (minSet != null && !minSet.isEmpty() && minSet.iterator().next().getScore() != null)
+                ? minSet.iterator().next().getScore() - 1
+                : 0;
+
         stringRedisTemplate.opsForZSet().add(WAITING_QUEUE_KEY, String.valueOf(consultationId), score);
+        log.info("Enqueued waiting consultation at front. consultationId={}, score={}", consultationId, score);
     }
 
     /**
